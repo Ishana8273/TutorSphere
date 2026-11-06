@@ -1,0 +1,72 @@
+
+const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const morgan = require("morgan");
+require("dotenv").config();
+
+const connectDB = require("./config/db");
+const authRoutes = require("./routes/authRoutes");
+const testRoutes = require("./routes/testRoutes");
+
+// Initialize Express application FIRST
+const app = express();
+
+// Security middleware
+app.use(helmet());
+
+// CORS configuration
+app.use(
+    cors({
+        origin: "http://localhost:5173",
+        credentials: true,
+    })
+);
+
+// Body parsing
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Request logging
+app.use(morgan("dev"));
+
+// Welcome route
+app.get("/", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "Welcome to TutorSphere API!",
+        version: "1.0.0",
+    });
+});
+
+// Health check route
+app.get("/api/v1/health", (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "TutorSphere server is healthy",
+        database: "Connected",
+        timestamp: new Date().toISOString(),
+    });
+});
+
+// Authentication routes
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/test", testRoutes);
+
+// Start server after database connection
+const startServer = async () => {
+    try {
+        await connectDB();
+
+        const PORT = process.env.PORT || 5000;
+
+        app.listen(PORT, () => {
+            console.log(`TutorSphere API running on port ${PORT}`);
+        });
+    } catch (error) {
+        console.error("Failed to start TutorSphere server:", error.message);
+        process.exit(1);
+    }
+};
+
+startServer();
