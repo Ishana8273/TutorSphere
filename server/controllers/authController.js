@@ -171,28 +171,270 @@ const loginUser = async (req, res) => {
   }
 };
 
+
 const refreshUserToken = async (req, res) => {
-    const refreshToken = req.body?.refreshToken;
+  // 1. Extract and validate refresh token
+  const refreshToken = req.body?.refreshToken;
 
-    if(!refreshToken || typeof refreshToken !== "string") {
-        return res.status(400).json({
-            success: false,
-            message: "Refresh token is required",
+  if (
+    typeof refreshToken !== "string" ||
+    !refreshToken.trim()
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Refresh token is required.",
+    });
+  }
 
-        });
+  // 2. Verify refresh token
+  let decoded;
+
+  try {
+    decoded = verifyRefreshToken(refreshToken);
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired refresh token.",
+    });
+  }
+
+  // 3. Validate token claims
+  if (
+    !decoded ||
+    typeof decoded.sub !== "string" ||
+    !mongoose.isValidObjectId(decoded.sub) ||
+    typeof decoded.tokenFamily !== "string" ||
+    !decoded.tokenFamily ||
+    typeof decoded.jti !== "string" ||
+    !decoded.jti ||
+    !Number.isFinite(decoded.exp)
+  ) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid refresh token claims.",
+    });
+  }
+
+  // 4. Hash incoming refresh token
+  const oldTokenHash = hashToken(refreshToken);
+
+  let mongoSession;
+  let observedActiveSession = false;
+
+  const failure = (status, message) => ({
+    status,
+    body: {
+      success: false,
+      message,
+    },
+  });
+
+  try {
+    // 5. Start MongoDB session
+    mongoSession = await mongoose.startSession();
+
+    // 6. Start transaction
+    const result = await mongoSession.withTransaction(
+      async () => {
+        const now = new Date();
+
+        if (decoded.exp * 1000 <= now.getTime()) {
+          return failure(401, "Refresh token has expired.");
+        }
+
+        // 7. Find existing refresh session
+        const oldSession = await Session.findOne({
+          userId: decoded.sub,
+          refreshTokenHash: oldTokenHash,
+          tokenFamily: decoded.tokenFamily,
+        }).session(mongoSession);
+
+        if (!oldSession) {
+          return failure(401, "Invalid refresh session.");
+        }
+
+        // 8. Check session expiration
+        if (oldSession.expiresAt <= now) {
+          return failure(401, "Session has expired.");
+        }
+
+        // 9. Handle revoked token and token reuse
+        if (oldSession.revokedAt) {
+          if (
+            observedActiveSession &&
+            oldSession.replacedBySessionId
+          ) {
+            return failure(
+              409,
+              "Session was already refreshed."
+            );
+          }
+
+          if (oldSession.replacedBySessionId) {
+            await Session.updateMany(
+              {
+                userId: oldSession.userId,
+                tokenFamily: oldSession.tokenFamily,
+                revokedAt: null,
+              },
+              {
+                $set: {
+                  revokedAt: now,
+                },
+              },
+              {
+                session: mongoSession,
+              }
+            );
+          }
+
+          return failure(
+            401,
+            "Refresh session revoked. Please login again."
+          );
+        }
+
+        observedActiveSession = true;
+
+        // 10. Retrieve associated user
+        const user = await User.findById(
+          oldSession.userId
+        ).session(mongoSession);
+
+        if (!user) {
+          return failure(401, "User account not found.");
+        }
+
+        // 11. Check user account status
+        if (user.accountStatus !== "active") {
+          return failure(
+            403,
+            "Your account is not active."
+          );
+        }
+
+        // 12. Generate replacement tokens
+        const accessToken = generateAccessToken(user);
+
+        const replacementToken = generateRefreshToken(
+          user,
+          oldSession.tokenFamily
+        );
+
+        // 13. Hash replacement refresh token
+        const replacementHash = hashToken(
+          replacementToken
+        );
+
+        const replacementClaims =
+          require("jsonwebtoken").decode(
+            replacementToken
+          );
+
+        const replacementId =
+          new mongoose.Types.ObjectId();
+
+        // 14. Revoke existing session
+        const revoked = await Session.findOneAndUpdate(
+          {
+            _id: oldSession._id,
+            revokedAt: null,
+            expiresAt: { $gt: now },
+          },
+          {
+            $set: {
+              revokedAt: now,
+              lastUsedAt: now,
+              replacedBySessionId: replacementId,
+            },
+          },
+          {
+            session: mongoSession,
+            returnDocument: "after",
+          }
+        );
+
+        if (!revoked) {
+          return failure(
+            409,
+            "Session could not be refreshed."
+          );
+        }
+
+        // 15. Create replacement session
+        const [replacement] = await Session.create(
+          [
+            {
+              _id: replacementId,
+              userId: user._id,
+              refreshTokenHash: replacementHash,
+              tokenFamily: oldSession.tokenFamily,
+              expiresAt: new Date(
+                replacementClaims.exp * 1000
+              ),
+              userAgent: req.get("user-agent") || null,
+              ipAddress: req.ip || null,
+              lastUsedAt: now,
+            },
+          ],
+          {
+            session: mongoSession,
+          }
+        );
+
+        // 16. Prepare successful response
+        return {
+          status: 200,
+          body: {
+            success: true,
+            message: "Token refreshed successfully.",
+            data: {
+              user: user.toJSON(),
+              tokens: {
+                accessToken,
+                refreshToken: replacementToken,
+              },
+              session: {
+                id: replacement._id,
+                expireAt: replacement.expiresAt,
+              },
+            },
+          },
+        };
+      }
+    );
+
+    // 17. Return response after transaction commits
+    return res.status(result.status).json(result.body);
+
+  } catch (error) {
+    console.error(
+      "Refresh token error:",
+      error.name,
+      error.code || ""
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to refresh session. Please login again.",
+    });
+
+  } finally {
+    // 18. Close MongoDB session
+    if (mongoSession) {
+      await mongoSession.endSession().catch(() => {
+        console.error("Unable to close MongoDB session.");
+      });
     }
+  }
+};
 
-    let decoded;
-
-    try {
-        decoded = verify
-    }
-}
 
 
 module.exports = {
   registerUser,
   loginUser,
+  refreshUserToken,
 };
 
 // What this controller does:
