@@ -3,11 +3,13 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
+const cookieParser = require("cookie-parser");
 require("dotenv").config();
 
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const testRoutes = require("./routes/testRoutes");
+const { clientOrigin } = require("./middleware/requireTrustedOrigin");
 
 // Initialize Express application FIRST
 const app = express();
@@ -18,7 +20,7 @@ app.use(helmet());
 // CORS configuration
 app.use(
     cors({
-        origin: "http://localhost:5173",
+        origin: clientOrigin,
         credentials: true,
     })
 );
@@ -26,6 +28,7 @@ app.use(
 // Body parsing
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
 
 // Request logging
 app.use(morgan("dev"));
