@@ -1,122 +1,117 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react';
+import { login, logout, restoreSession, listOrganizations, getOrganization } from './api';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+    const [user, setUser] = useState(null);
+    const [workspaces, setWorkspaces] = useState([]);
+    const [selected, setSelected] = useState(null);
+    const [busy, setBusy] = useState(true);
+    const [error, setError] = useState('');
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    useEffect(() => {
+        let cancelled = false;
+        async function initialize() {
+            try {
+                const account = await restoreSession();
+                if (cancelled) return;
+                setUser(account);
+                if (account) {
+                    const items = await listOrganizations();
+                    if (!cancelled) setWorkspaces(items);
+                }
+            } catch (err) {
+                if (!cancelled) setError(err.message);
+            } finally {
+                if (!cancelled) setBusy(false);
+            }
+        }
+        initialize();
+        return () => { cancelled = true; };
+    }, []);
 
-      <div className="ticks"></div>
+    function reset() {
+        setUser(null);
+        setWorkspaces([]);
+        setSelected(null);
+    }
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+    async function run(action) {
+        setBusy(true);
+        setError('');
+        try {
+            await action();
+        } catch (err) {
+            if (err.status === 401) reset();
+            setError(err.message);
+        } finally {
+            setBusy(false);
+        }
+    }
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+    function handleLogin(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const fields = new FormData(form);
+        const email = fields.get('email');
+        const password = fields.get('password');
+        form.reset();
+        run(async () => {
+            const account = await login(email, password);
+            setUser(account);
+            setSelected(null);
+            setWorkspaces(await listOrganizations());
+        });
+    }
+
+    return (
+        <main className="shell">
+            <header>
+                <div><small>LEARNING WORKSPACE</small><h1>TutorSphere</h1></div>
+                {user && <button disabled={busy} onClick={() => run(async () => {
+                    await logout();
+                    reset();
+                })}>Sign out</button>}
+            </header>
+            {error && <p className="error" role="alert">{error}</p>}
+            {busy && <p role="status">Working…</p>}
+            {!user ? (
+                <form className="panel login" onSubmit={handleLogin}>
+                    <h2>Sign in</h2>
+                    <label>Email<input name="email" type="email" autoComplete="username" required /></label>
+                    <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+                    <button disabled={busy} type="submit">Sign in</button>
+                </form>
+            ) : (
+                <>
+                    <h2>Welcome, {user.firstName}</h2>
+                    <p>Choose your workspace. Global roles: {user.roles.join(', ')}</p>
+                    <button disabled={busy} onClick={() => run(async () => {
+                        setSelected(null);
+                        setWorkspaces(await listOrganizations());
+                    })}>Reload workspaces</button>
+                    {!workspaces.length && <p className="panel">No active workspaces.</p>}
+                    <div className="workspace-grid">
+                        {workspaces.map(({ organization, membership }) => (
+                            <button className="panel workspace" key={organization._id}
+                                disabled={busy} aria-pressed={selected?.organization._id === organization._id}
+                                onClick={() => run(async () => {
+                                    setSelected(null);
+                                    setSelected(await getOrganization(organization._id));
+                                })}>
+                                <strong>{organization.name}</strong>
+                                <span>{organization.type}</span>
+                                <span>Roles: {membership.roles.join(', ')}</span>
+                            </button>
+                        ))}
+                    </div>
+                    {selected && <section className="panel">
+                        <small>SELECTED WORKSPACE</small>
+                        <h2>{selected.organization.name}</h2>
+                        <p>Verified roles: {selected.membership.roles.join(', ')}</p>
+                        <p>{selected.membership.roles.includes('admin') ? 'Administrator workspace' : 'Member workspace'}</p>
+                    </section>}
+                </>
+            )}
+        </main>
+    );
 }
-
-export default App
