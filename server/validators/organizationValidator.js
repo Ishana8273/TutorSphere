@@ -6,4 +6,11 @@ const createOrganizationSchema = z.object({
     type: z.enum(["solo", "institute"]),
 }).strict();
 
-module.exports = { createOrganizationSchema };
+const updateMembershipStatusSchema = z.object({
+    status: z.enum(["active", "suspended"]),
+}).strict();
+
+module.exports = {
+    createOrganizationSchema,
+    updateMembershipStatusSchema,
+};

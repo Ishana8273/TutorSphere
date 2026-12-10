@@ -15,6 +15,8 @@ const organizationRoutes = require("./routes/organizationRoutes");
 const Organization = require("./models/Organization");
 const Membership = require("./models/Membership");
 
+const Invitation = require("./models/Invitation");
+
 // Initialize Express application FIRST
 const app = express();
 
@@ -69,6 +71,7 @@ const startServer = async () => {
         await connectDB();
         await Organization.init();
         await Membership.init();
+        await Invitation.init();
 
         const PORT = process.env.PORT || 5000;
 

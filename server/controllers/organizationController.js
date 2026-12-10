@@ -5,6 +5,7 @@ const Membership = require("../models/Membership");
 
 const {
     createOrganizationSchema,
+    updateMembershipStatusSchema,
 } = require("../validators/organizationValidator");
 
 const createOrganization = async (req, res) => {
@@ -148,7 +149,146 @@ const getMyOrganizations = async (req, res) => {
 };
 
 
+const getOrganizationDetails = (req, res) => {
+    const { organization, membership } = req.tenant;
+
+    return res.status(200).json({
+        success: true,
+        message: "Organization retrieved successfully.",
+        data: {
+            organization: {
+                _id: organization._id,
+                name: organization.name,
+                type: organization.type,
+                status: organization.status,
+            },
+            membership: {
+                _id: membership._id,
+                roles: membership.roles,
+                status: membership.status,
+            },
+        },
+    });
+};
+
+
+const getOrganizationMembers = async (req, res) => {
+    try {
+        const members = await Membership.find({
+            organizationId: req.tenant.organizationId,
+        })
+            .select("userId roles status createdAt")
+            .sort({ createdAt: 1, _id: 1 })
+            .lean();
+
+        return res.status(200).json({
+            success: true,
+            message: "Organization members retrieved successfully.",
+            data: { members },
+        });
+
+    } catch (error) {
+        console.error(
+            "Organization member listing error:",
+            error.name,
+            error.code || ""
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve organization members.",
+        });
+    }
+};
+
+
+const updateMembershipStatus = async (req, res) => {
+    const { membershipId } = req.params;
+    const organizationId = req.tenant.organizationId;
+
+    if (!mongoose.isObjectIdOrHexString(membershipId)) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid membership ID.",
+        });
+    }
+
+    const parsed = updateMembershipStatusSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid membership status.",
+        });
+    }
+
+    try {
+        const scope = {
+            _id: membershipId,
+            organizationId,
+        };
+
+        const membership = await Membership.findOneAndUpdate(
+            {
+                ...scope,
+                roles: { $ne: "admin" },
+            },
+            {
+                $set: {
+                    status: parsed.data.status,
+                },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        ).select("organizationId userId roles status");
+
+        if (!membership) {
+            const protectedAdmin = await Membership.exists({
+                ...scope,
+                roles: "admin",
+            });
+
+            if (protectedAdmin) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Administrator memberships are protected.",
+                });
+            }
+
+            return res.status(404).json({
+                success: false,
+                message: "Membership not found.",
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Membership status updated successfully.",
+            data: { membership },
+        });
+
+    } catch (error) {
+        console.error(
+            "Membership update error:",
+            error.name,
+            error.code || ""
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to update membership status.",
+        });
+    }
+};
+
+
+
 module.exports = {
     createOrganization,
     getMyOrganizations,
+    getOrganizationDetails,
+    getOrganizationMembers,
+    updateMembershipStatus,
 };
