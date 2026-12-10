@@ -10,6 +10,10 @@ const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const testRoutes = require("./routes/testRoutes");
 const { clientOrigin } = require("./middleware/requireTrustedOrigin");
+const organizationRoutes = require("./routes/organizationRoutes");
+
+const Organization = require("./models/Organization");
+const Membership = require("./models/Membership");
 
 // Initialize Express application FIRST
 const app = express();
@@ -55,11 +59,16 @@ app.get("/api/v1/health", (req, res) => {
 // Authentication routes
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/test", testRoutes);
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/test", testRoutes);
+app.use("/api/v1/organizations", organizationRoutes);
 
 // Start server after database connection
 const startServer = async () => {
     try {
         await connectDB();
+        await Organization.init();
+        await Membership.init();
 
         const PORT = process.env.PORT || 5000;
 
