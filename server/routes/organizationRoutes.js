@@ -75,6 +75,18 @@ const {
     publishAssignment,
 } = require("../controllers/assignmentController");
 
+const {
+    getMyAssignments,
+    getMyAssignmentDetails,
+    createSubmission,
+} = require("../controllers/submissionController");
+
+const {
+    getSubmissions,
+    getSubmissionDetails,
+    gradeSubmission,
+} = require("../controllers/gradeController");
+
 const router = express.Router();
 
 // Create organization
@@ -405,6 +417,63 @@ router.post(
     publishAssignment
 );
 
+
+// Student's published assignments
+router.get(
+    "/:organizationId/my-assignments",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("student"),
+    getMyAssignments
+);
+
+// Student's assignment details
+router.get(
+    "/:organizationId/my-assignments/:assignmentId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("student"),
+    getMyAssignmentDetails
+);
+
+// Submit assignment
+router.post(
+    "/:organizationId/my-assignments/:assignmentId/submission",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("student"),
+    createSubmission
+);
+
+
+// List assignment submissions
+router.get(
+    "/:organizationId/batches/:batchId/assignments/:assignmentId/submissions",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin", "tutor"),
+    getSubmissions
+);
+
+
+// Retrieve individual submission
+router.get(
+    "/:organizationId/batches/:batchId/assignments/:assignmentId/submissions/:submissionId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin", "tutor"),
+    getSubmissionDetails
+);
+
+
+// Evaluate submission
+router.patch(
+    "/:organizationId/batches/:batchId/assignments/:assignmentId/submissions/:submissionId/grade",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin", "tutor"),
+    gradeSubmission
+);
 
 
 module.exports = router;

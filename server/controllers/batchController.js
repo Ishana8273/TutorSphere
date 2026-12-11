@@ -4,6 +4,7 @@ const Batch = require("../models/Batch");
 const Course = require("../models/Course");
 const Membership = require("../models/Membership");
 const User = require("../models/User");
+const Assignment = require("../models/Assignment");
 
 const {
   createBatchSchema,
@@ -332,6 +333,28 @@ const updateBatchStatus = async (req, res) => {
           status: 404,
           message: "Batch not found.",
         };
+      }
+
+      if (parsed.data.status === "archived" && existing.status === "active") {
+        const pending = await Assignment.exists({
+          organizationId: req.tenant.organizationId,
+
+          batchId: existing._id,
+
+          status: "published",
+
+          dueAt: {
+            $gt: new Date(),
+          },
+        }).session(session);
+
+        if (pending) {
+          return {
+            status: 409,
+            message:
+              "Published assignment deadlines must pass before archiving this batch.",
+          };
+        }
       }
 
       if (parsed.data.status === "active") {
