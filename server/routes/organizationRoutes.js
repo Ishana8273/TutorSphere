@@ -44,11 +44,17 @@ const {
 } = require("../controllers/enrollmentController");
 
 const {
-    createParentStudentLink,
-    getParentStudentLinks,
-    updateParentStudentLinkStatus,
-    getMyChildren,
+  createParentStudentLink,
+  getParentStudentLinks,
+  updateParentStudentLinkStatus,
+  getMyChildren,
 } = require("../controllers/parentStudentLinkController");
+
+const {
+  createClassSession,
+  getClassSessions,
+  getClassSessionDetails,
+} = require("../controllers/classSessionController");
 
 const router = express.Router();
 
@@ -232,41 +238,67 @@ router.patch(
   updateEnrollmentStatus,
 );
 
-
 // Create parent-student relationship
 router.post(
-    "/:organizationId/parent-student-links",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    createParentStudentLink
+  "/:organizationId/parent-student-links",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  createParentStudentLink,
 );
 
 // List organization relationships
 router.get(
-    "/:organizationId/parent-student-links",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    getParentStudentLinks
+  "/:organizationId/parent-student-links",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  getParentStudentLinks,
 );
 
 // Revoke or restore relationship
 router.patch(
-    "/:organizationId/parent-student-links/:linkId/status",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    updateParentStudentLinkStatus
+  "/:organizationId/parent-student-links/:linkId/status",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  updateParentStudentLinkStatus,
 );
 
 // Parent retrieves their own linked children
 router.get(
-    "/:organizationId/my-children",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("parent"),
-    getMyChildren
+  "/:organizationId/my-children",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("parent"),
+  getMyChildren,
+);
+
+// Create class session — Admin only
+router.post(
+  "/:organizationId/batches/:batchId/sessions",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  createClassSession,
+);
+
+// List monthly class sessions — Admin only
+router.get(
+  "/:organizationId/batches/:batchId/sessions",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  getClassSessions,
+);
+
+// Retrieve class session details — Admin only
+router.get(
+  "/:organizationId/batches/:batchId/sessions/:sessionId",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  getClassSessionDetails,
 );
 
 module.exports = router;

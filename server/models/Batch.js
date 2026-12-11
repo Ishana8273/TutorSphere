@@ -50,6 +50,11 @@ const batchSchema = new mongoose.Schema(
       validate: Number.isInteger,
     },
 
+    sessionRevision: {
+      type: Number,
+      default: 0,
+    },
+
     days: {
       type: [
         {
