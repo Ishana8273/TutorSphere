@@ -22,6 +22,8 @@ const Batch = require("./models/Batch");
 
 const Enrollment = require("./models/Enrollment");
 
+const ParentStudentLink = require("./models/ParentStudentLink");
+
 // Initialize Express application FIRST
 const app = express();
 
@@ -80,6 +82,7 @@ const startServer = async () => {
     await Course.init();
     await Batch.init();
     await Enrollment.init();
+    await ParentStudentLink.init();
 
     const PORT = process.env.PORT || 5000;
 

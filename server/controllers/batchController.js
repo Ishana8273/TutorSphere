@@ -228,7 +228,9 @@ const updateBatch = async (req, res) => {
       status: "active",
     };
 
-    const existing = await Batch.findOne(filter).select("courseId").lean();
+    const existing = await Batch.findOne(filter)
+      .select("courseId activeEnrollmentCount")
+      .lean();
 
     if (!existing) {
       return fail(res, 404, "Active batch not found.");
@@ -247,6 +249,29 @@ const updateBatch = async (req, res) => {
       return fail(res, 404, "Eligible tutor not found.");
     }
 
+    // Capacity reduction protection
+    if (parsed.data.capacity !== undefined) {
+      const capacity = parsed.data.capacity;
+
+      if ((existing.activeEnrollmentCount ?? 0) > capacity) {
+        return fail(res, 409, "Capacity cannot be below active enrollments.");
+      }
+
+      // Atomic database-level protection
+      filter.$or = [
+        {
+          activeEnrollmentCount: {
+            $lte: capacity,
+          },
+        },
+        {
+          activeEnrollmentCount: {
+            $exists: false,
+          },
+        },
+      ];
+    }
+
     const batch = await Batch.findOneAndUpdate(
       filter,
       {
@@ -257,17 +282,6 @@ const updateBatch = async (req, res) => {
         runValidators: true,
       },
     );
-
-    if (parsed.data.capacity !== undefined) {
-      filter.$expr = {
-        $lte: [
-          {
-            $ifNull: ["$activeEnrollmentCount", 0],
-          },
-          parsed.data.capacity,
-        ],
-      };
-    }
 
     if (!batch) {
       if (
@@ -292,7 +306,6 @@ const updateBatch = async (req, res) => {
     return handleError(res, error);
   }
 };
-
 // ==========================================
 // 5. Archive or restore batch
 // ==========================================

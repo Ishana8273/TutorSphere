@@ -43,6 +43,13 @@ const {
   updateEnrollmentStatus,
 } = require("../controllers/enrollmentController");
 
+const {
+    createParentStudentLink,
+    getParentStudentLinks,
+    updateParentStudentLinkStatus,
+    getMyChildren,
+} = require("../controllers/parentStudentLinkController");
+
 const router = express.Router();
 
 // Create organization
@@ -223,6 +230,43 @@ router.patch(
   requireTenant,
   authorizeOrganizationRoles("admin"),
   updateEnrollmentStatus,
+);
+
+
+// Create parent-student relationship
+router.post(
+    "/:organizationId/parent-student-links",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    createParentStudentLink
+);
+
+// List organization relationships
+router.get(
+    "/:organizationId/parent-student-links",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getParentStudentLinks
+);
+
+// Revoke or restore relationship
+router.patch(
+    "/:organizationId/parent-student-links/:linkId/status",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    updateParentStudentLinkStatus
+);
+
+// Parent retrieves their own linked children
+router.get(
+    "/:organizationId/my-children",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("parent"),
+    getMyChildren
 );
 
 module.exports = router;
