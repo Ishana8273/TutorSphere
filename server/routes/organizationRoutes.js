@@ -62,6 +62,11 @@ const {
     finalizeAttendance,
 } = require("../controllers/attendanceController");
 
+const {
+    getMyAttendance,
+    getChildAttendance,
+} = require("../controllers/attendanceReportController");
+
 const router = express.Router();
 
 // Create organization
@@ -327,6 +332,24 @@ router.post(
     finalizeAttendance
 );
 
+
+// Student's own monthly attendance
+router.get(
+    "/:organizationId/my-attendance",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("student"),
+    getMyAttendance
+);
+
+// Parent's linked child attendance
+router.get(
+    "/:organizationId/my-children/:studentMembershipId/attendance",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("parent"),
+    getChildAttendance
+);
 
 
 module.exports = router;

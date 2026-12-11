@@ -128,4 +128,11 @@ classSessionSchema.index(
   },
 );
 
+classSessionSchema.index({
+    organizationId: 1,
+    "roster.studentMembershipId": 1,
+    status: 1,
+    date: 1,
+});
+
 module.exports = mongoose.model("ClassSession", classSessionSchema);
