@@ -78,6 +78,11 @@ const batchSchema = new mongoose.Schema(
       default: 0,
     },
 
+    examRevision: {
+      type: Number,
+      default: 0,
+    },
+
     startTime: {
       type: String,
       required: true,

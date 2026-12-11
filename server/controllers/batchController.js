@@ -5,6 +5,7 @@ const Course = require("../models/Course");
 const Membership = require("../models/Membership");
 const User = require("../models/User");
 const Assignment = require("../models/Assignment");
+const Examination = require("../models/Examination");
 
 const {
   createBatchSchema,
@@ -356,6 +357,35 @@ const updateBatchStatus = async (req, res) => {
           };
         }
       }
+
+      if (
+    parsed.data.status === "archived" &&
+    existing.status === "active"
+) {
+
+    const upcomingExam = await Examination.exists({
+
+        organizationId: req.tenant.organizationId,
+
+        batchId: existing._id,
+
+        status: "scheduled",
+
+        "papers.endAt": {
+            $gt: new Date(),
+        },
+
+    }).session(session);
+
+    if (upcomingExam) {
+
+        return {
+            status: 409,
+            message: "Scheduled examination papers must end before archiving this batch.",
+        };
+
+    }
+}
 
       if (parsed.data.status === "active") {
         if (

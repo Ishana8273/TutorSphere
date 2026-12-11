@@ -87,6 +87,19 @@ const {
     gradeSubmission,
 } = require("../controllers/gradeController");
 
+const {
+    getMyAcademicProgress,
+    getChildAcademicProgress,
+} = require("../controllers/academicProgressController");
+
+const {
+    createExamination,
+    getExaminations,
+    getExaminationDetails,
+    updateExamination,
+    scheduleExamination,
+} = require("../controllers/examinationController");
+
 const router = express.Router();
 
 // Create organization
@@ -475,5 +488,80 @@ router.patch(
     gradeSubmission
 );
 
+
+// Student's own academic progress
+
+router.get(
+    "/:organizationId/my-academic-progress",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("student"),
+    getMyAcademicProgress
+);
+
+
+// Parent's linked-child academic progress
+
+router.get(
+    "/:organizationId/my-children/:studentMembershipId/academic-progress",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("parent"),
+    getChildAcademicProgress
+);
+
+// Create examination draft
+
+router.post(
+    "/:organizationId/batches/:batchId/examinations",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    createExamination
+);
+
+
+// List examinations
+
+router.get(
+    "/:organizationId/batches/:batchId/examinations",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getExaminations
+);
+
+
+// Retrieve examination details
+
+router.get(
+    "/:organizationId/batches/:batchId/examinations/:examinationId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getExaminationDetails
+);
+
+
+// Edit draft examination
+
+router.patch(
+    "/:organizationId/batches/:batchId/examinations/:examinationId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    updateExamination
+);
+
+
+// Schedule examination
+
+router.post(
+    "/:organizationId/batches/:batchId/examinations/:examinationId/schedule",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    scheduleExamination
+);
 
 module.exports = router;
