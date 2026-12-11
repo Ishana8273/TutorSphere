@@ -24,6 +24,22 @@ const {
     cancelInvitation,
 } = require("../controllers/invitationController");
 
+const {
+    createCourse,
+    getCourses,
+    getCourseDetails,
+    updateCourse,
+    updateCourseStatus,
+} = require("../controllers/courseController");
+
+const {
+    createBatch,
+    getBatches,
+    getBatchDetails,
+    updateBatch,
+    updateBatchStatus,
+} = require("../controllers/batchController");
+
 const router = express.Router();
 
 // Create organization
@@ -102,5 +118,97 @@ router.patch(
     authorizeOrganizationRoles("admin"),
     updateMembershipStatus
 );
+
+// Create course — Administrator only
+router.post(
+    "/:organizationId/courses",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    createCourse
+);
+
+// List active course catalog
+router.get(
+    "/:organizationId/courses",
+    authenticateUser,
+    requireTenant,
+    getCourses
+);
+
+
+// Retrieve course details
+router.get(
+    "/:organizationId/courses/:courseId",
+    authenticateUser,
+    requireTenant,
+    getCourseDetails
+);
+
+// Update course details — Admin only
+router.patch(
+    "/:organizationId/courses/:courseId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    updateCourse
+);
+
+// Archive or restore course — Admin only
+router.patch(
+    "/:organizationId/courses/:courseId/status",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    updateCourseStatus
+);
+
+// Create batch — Administrator only
+router.post(
+    "/:organizationId/batches",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    createBatch
+);
+
+// List batches — Administrator only
+router.get(
+    "/:organizationId/batches",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getBatches
+);
+
+
+// Retrieve batch details — Admin only
+router.get(
+    "/:organizationId/batches/:batchId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getBatchDetails
+);
+
+// Update batch details — Admin only
+router.patch(
+    "/:organizationId/batches/:batchId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    updateBatch
+);
+
+// Archive or restore batch — Admin only
+router.patch(
+    "/:organizationId/batches/:batchId/status",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    updateBatchStatus
+);
+
+
 
 module.exports = router;

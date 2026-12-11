@@ -17,6 +17,10 @@ const Membership = require("./models/Membership");
 
 const Invitation = require("./models/Invitation");
 
+const Course = require("./models/Course");
+
+const Batch = require("./models/Batch");
+
 // Initialize Express application FIRST
 const app = express();
 
@@ -72,6 +76,8 @@ const startServer = async () => {
         await Organization.init();
         await Membership.init();
         await Invitation.init();
+        await Course.init();
+        await Batch.init();
 
         const PORT = process.env.PORT || 5000;
 
