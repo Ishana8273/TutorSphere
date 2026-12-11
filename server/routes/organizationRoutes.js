@@ -67,6 +67,14 @@ const {
     getChildAttendance,
 } = require("../controllers/attendanceReportController");
 
+const {
+    createAssignment,
+    getAssignments,
+    getAssignmentDetails,
+    updateAssignment,
+    publishAssignment,
+} = require("../controllers/assignmentController");
+
 const router = express.Router();
 
 // Create organization
@@ -350,6 +358,53 @@ router.get(
     authorizeOrganizationRoles("parent"),
     getChildAttendance
 );
+
+
+// Create assignment draft
+router.post(
+    "/:organizationId/batches/:batchId/assignments",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    createAssignment
+);
+
+// List assignments
+router.get(
+    "/:organizationId/batches/:batchId/assignments",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getAssignments
+);
+
+// Retrieve assignment details
+router.get(
+    "/:organizationId/batches/:batchId/assignments/:assignmentId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getAssignmentDetails
+);
+
+// Update assignment draft
+router.patch(
+    "/:organizationId/batches/:batchId/assignments/:assignmentId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    updateAssignment
+);
+
+// Publish assignment
+router.post(
+    "/:organizationId/batches/:batchId/assignments/:assignmentId/publish",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    publishAssignment
+);
+
 
 
 module.exports = router;

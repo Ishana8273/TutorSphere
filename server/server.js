@@ -26,6 +26,8 @@ const ParentStudentLink = require("./models/ParentStudentLink");
 
 const ClassSession = require("./models/ClassSession");
 
+const Assignment = require("./models/Assignment");
+
 // Initialize Express application FIRST
 const app = express();
 
@@ -86,6 +88,7 @@ const startServer = async () => {
     await Enrollment.init();
     await ParentStudentLink.init();
     await ClassSession.init();
+    await Assignment.init();
 
     const PORT = process.env.PORT || 5000;
 
