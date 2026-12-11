@@ -56,6 +56,12 @@ const {
   getClassSessionDetails,
 } = require("../controllers/classSessionController");
 
+const {
+    requireAttendanceBatch,
+    markAttendance,
+    finalizeAttendance,
+} = require("../controllers/attendanceController");
+
 const router = express.Router();
 
 // Create organization
@@ -283,22 +289,44 @@ router.post(
   createClassSession,
 );
 
-// List monthly class sessions — Admin only
+// List monthly class sessions
 router.get(
-  "/:organizationId/batches/:batchId/sessions",
-  authenticateUser,
-  requireTenant,
-  authorizeOrganizationRoles("admin"),
-  getClassSessions,
+    "/:organizationId/batches/:batchId/sessions",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin", "tutor"),
+    requireAttendanceBatch,
+    getClassSessions
 );
 
-// Retrieve class session details — Admin only
+// Retrieve individual session
 router.get(
-  "/:organizationId/batches/:batchId/sessions/:sessionId",
-  authenticateUser,
-  requireTenant,
-  authorizeOrganizationRoles("admin"),
-  getClassSessionDetails,
+    "/:organizationId/batches/:batchId/sessions/:sessionId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin", "tutor"),
+    requireAttendanceBatch,
+    getClassSessionDetails
 );
+
+// Mark or update attendance
+router.patch(
+    "/:organizationId/batches/:batchId/sessions/:sessionId/attendance",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin", "tutor"),
+    markAttendance
+);
+
+// Finalize attendance
+router.post(
+    "/:organizationId/batches/:batchId/sessions/:sessionId/finalize",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin", "tutor"),
+    finalizeAttendance
+);
+
+
 
 module.exports = router;
