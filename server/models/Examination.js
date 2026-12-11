@@ -92,6 +92,15 @@ const examinationSchema = new mongoose.Schema({
         ref: "User",
     },
 
+    resultsPublishedAt: {
+    type: Date,
+},
+
+resultsPublishedBy: {
+    type: ObjectId,
+    ref: "User",
+},
+
     createdBy: {
         type: ObjectId,
         ref: "User",
@@ -117,6 +126,13 @@ examinationSchema.index({
     organizationId: 1,
     batchId: 1,
     status: 1,
+});
+
+examinationSchema.index({
+    organizationId: 1,
+    studentMembershipIds: 1,
+    scheduledAt: -1,
+    _id: -1,
 });
 
 

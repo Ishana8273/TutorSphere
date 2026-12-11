@@ -100,6 +100,22 @@ const {
     scheduleExamination,
 } = require("../controllers/examinationController");
 
+const {
+    getExamPaperMarks,
+    recordExamPaperMarks,
+} = require("../controllers/examMarksController");
+
+const {
+    publishExamResults,
+} = require("../controllers/examResultController");
+
+const {
+    getMyExaminations,
+    getMyExamResult,
+    getChildExaminations,
+    getChildExamResult,
+} = require("../controllers/examReportController");
+
 const router = express.Router();
 
 // Create organization
@@ -563,5 +579,81 @@ router.post(
     authorizeOrganizationRoles("admin"),
     scheduleExamination
 );
+
+// Retrieve examination paper marks
+
+router.get(
+    "/:organizationId/batches/:batchId/examinations/:examinationId/papers/:paperId/marks",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin", "tutor"),
+    getExamPaperMarks
+);
+
+
+// Record or correct examination paper marks
+
+router.patch(
+    "/:organizationId/batches/:batchId/examinations/:examinationId/papers/:paperId/marks",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin", "tutor"),
+    recordExamPaperMarks
+);
+
+// Finalize and publish examination results
+
+router.post(
+    "/:organizationId/batches/:batchId/examinations/:examinationId/publish-results",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    publishExamResults
+);
+
+
+// Student examination timetable
+
+router.get(
+    "/:organizationId/my-examinations",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("student"),
+    getMyExaminations
+);
+
+
+// Student examination report card
+
+router.get(
+    "/:organizationId/my-examinations/:examinationId/result",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("student"),
+    getMyExamResult
+);
+
+
+// Parent linked-child examination timetable
+
+router.get(
+    "/:organizationId/my-children/:studentMembershipId/examinations",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("parent"),
+    getChildExaminations
+);
+
+
+// Parent linked-child examination report card
+
+router.get(
+    "/:organizationId/my-children/:studentMembershipId/examinations/:examinationId/result",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("parent"),
+    getChildExamResult
+);
+
 
 module.exports = router;

@@ -32,6 +32,8 @@ const Submission = require("./models/Submission");
 
 const Examination = require("./models/Examination");
 
+const ExamPaperResult = require("./models/ExamPaperResult");
+
 // Initialize Express application FIRST
 const app = express();
 
@@ -95,6 +97,7 @@ const startServer = async () => {
     await Assignment.init();
     await Submission.init();
     await Examination.init();
+    await ExamPaperResult.init();
 
     const PORT = process.env.PORT || 5000;
 
