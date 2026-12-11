@@ -1,4 +1,3 @@
-
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -21,6 +20,8 @@ const Course = require("./models/Course");
 
 const Batch = require("./models/Batch");
 
+const Enrollment = require("./models/Enrollment");
+
 // Initialize Express application FIRST
 const app = express();
 
@@ -29,10 +30,10 @@ app.use(helmet());
 
 // CORS configuration
 app.use(
-    cors({
-        origin: clientOrigin,
-        credentials: true,
-    })
+  cors({
+    origin: clientOrigin,
+    credentials: true,
+  }),
 );
 
 // Body parsing
@@ -45,21 +46,21 @@ app.use(morgan("dev"));
 
 // Welcome route
 app.get("/", (req, res) => {
-    res.status(200).json({
-        success: true,
-        message: "Welcome to TutorSphere API!",
-        version: "1.0.0",
-    });
+  res.status(200).json({
+    success: true,
+    message: "Welcome to TutorSphere API!",
+    version: "1.0.0",
+  });
 });
 
 // Health check route
 app.get("/api/v1/health", (req, res) => {
-    res.status(200).json({
-        success: true,
-        message: "TutorSphere server is healthy",
-        database: "Connected",
-        timestamp: new Date().toISOString(),
-    });
+  res.status(200).json({
+    success: true,
+    message: "TutorSphere server is healthy",
+    database: "Connected",
+    timestamp: new Date().toISOString(),
+  });
 });
 
 // Authentication routes
@@ -71,23 +72,24 @@ app.use("/api/v1/organizations", organizationRoutes);
 
 // Start server after database connection
 const startServer = async () => {
-    try {
-        await connectDB();
-        await Organization.init();
-        await Membership.init();
-        await Invitation.init();
-        await Course.init();
-        await Batch.init();
+  try {
+    await connectDB();
+    await Organization.init();
+    await Membership.init();
+    await Invitation.init();
+    await Course.init();
+    await Batch.init();
+    await Enrollment.init();
 
-        const PORT = process.env.PORT || 5000;
+    const PORT = process.env.PORT || 5000;
 
-        app.listen(PORT, () => {
-            console.log(`TutorSphere API running on port ${PORT}`);
-        });
-    } catch (error) {
-        console.error("Failed to start TutorSphere server:", error.message);
-        process.exit(1);
-    }
+    app.listen(PORT, () => {
+      console.log(`TutorSphere API running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Failed to start TutorSphere server:", error.message);
+    process.exit(1);
+  }
 };
 
 startServer();

@@ -1,214 +1,228 @@
-
 const express = require("express");
 
 const authenticateUser = require("../middleware/authMiddleware");
 const requireTenant = require("../middleware/tenantMiddleware");
 
-const authorizeOrganizationRoles = require(
-    "../middleware/authorizeOrganizationRoles"
-);
+const authorizeOrganizationRoles = require("../middleware/authorizeOrganizationRoles");
 
 const {
-    createOrganization,
-    getMyOrganizations,
-    getOrganizationDetails,
-    getOrganizationMembers,
-    updateMembershipStatus,
-} = require("../controllers/organizationController");;
+  createOrganization,
+  getMyOrganizations,
+  getOrganizationDetails,
+  getOrganizationMembers,
+  updateMembershipStatus,
+} = require("../controllers/organizationController");
 
 const {
-    createInvitation,
-    getMyInvitations,
-    acceptInvitation,
-    getOrganizationInvitations,
-    cancelInvitation,
+  createInvitation,
+  getMyInvitations,
+  acceptInvitation,
+  getOrganizationInvitations,
+  cancelInvitation,
 } = require("../controllers/invitationController");
 
 const {
-    createCourse,
-    getCourses,
-    getCourseDetails,
-    updateCourse,
-    updateCourseStatus,
+  createCourse,
+  getCourses,
+  getCourseDetails,
+  updateCourse,
+  updateCourseStatus,
 } = require("../controllers/courseController");
 
 const {
-    createBatch,
-    getBatches,
-    getBatchDetails,
-    updateBatch,
-    updateBatchStatus,
+  createBatch,
+  getBatches,
+  getBatchDetails,
+  updateBatch,
+  updateBatchStatus,
 } = require("../controllers/batchController");
+
+const {
+  createEnrollment,
+  getEnrollments,
+  updateEnrollmentStatus,
+} = require("../controllers/enrollmentController");
 
 const router = express.Router();
 
 // Create organization
-router.post(
-    "/",
-    authenticateUser,
-    createOrganization
-);
+router.post("/", authenticateUser, createOrganization);
 
 // List user's organizations
-router.get(
-    "/",
-    authenticateUser,
-    getMyOrganizations
-);
+router.get("/", authenticateUser, getMyOrganizations);
 
 // Invitation inbox — Static route first
-router.get(
-    "/invitations",
-    authenticateUser,
-    getMyInvitations
-);
+router.get("/invitations", authenticateUser, getMyInvitations);
 
 router.post(
-    "/invitations/:invitationId/accept",
-    authenticateUser,
-    acceptInvitation
+  "/invitations/:invitationId/accept",
+  authenticateUser,
+  acceptInvitation,
 );
 
 // Organization details — Dynamic route
 router.get(
-    "/:organizationId",
-    authenticateUser,
-    requireTenant,
-    getOrganizationDetails
+  "/:organizationId",
+  authenticateUser,
+  requireTenant,
+  getOrganizationDetails,
 );
 
 // List organization members
 router.get(
-    "/:organizationId/members",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    getOrganizationMembers
+  "/:organizationId/members",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  getOrganizationMembers,
 );
 
 // Create invitation
 router.post(
-    "/:organizationId/invitations",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    createInvitation
+  "/:organizationId/invitations",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  createInvitation,
 );
 
 router.get(
-    "/:organizationId/invitations",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    getOrganizationInvitations
+  "/:organizationId/invitations",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  getOrganizationInvitations,
 );
 
 router.post(
-    "/:organizationId/invitations/:invitationId/cancel",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    cancelInvitation
+  "/:organizationId/invitations/:invitationId/cancel",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  cancelInvitation,
 );
 
 router.patch(
-    "/:organizationId/members/:membershipId/status",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    updateMembershipStatus
+  "/:organizationId/members/:membershipId/status",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  updateMembershipStatus,
 );
 
 // Create course — Administrator only
 router.post(
-    "/:organizationId/courses",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    createCourse
+  "/:organizationId/courses",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  createCourse,
 );
 
 // List active course catalog
 router.get(
-    "/:organizationId/courses",
-    authenticateUser,
-    requireTenant,
-    getCourses
+  "/:organizationId/courses",
+  authenticateUser,
+  requireTenant,
+  getCourses,
 );
-
 
 // Retrieve course details
 router.get(
-    "/:organizationId/courses/:courseId",
-    authenticateUser,
-    requireTenant,
-    getCourseDetails
+  "/:organizationId/courses/:courseId",
+  authenticateUser,
+  requireTenant,
+  getCourseDetails,
 );
 
 // Update course details — Admin only
 router.patch(
-    "/:organizationId/courses/:courseId",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    updateCourse
+  "/:organizationId/courses/:courseId",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  updateCourse,
 );
 
 // Archive or restore course — Admin only
 router.patch(
-    "/:organizationId/courses/:courseId/status",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    updateCourseStatus
+  "/:organizationId/courses/:courseId/status",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  updateCourseStatus,
 );
 
 // Create batch — Administrator only
 router.post(
-    "/:organizationId/batches",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    createBatch
+  "/:organizationId/batches",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  createBatch,
 );
 
 // List batches — Administrator only
 router.get(
-    "/:organizationId/batches",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    getBatches
+  "/:organizationId/batches",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  getBatches,
 );
-
 
 // Retrieve batch details — Admin only
 router.get(
-    "/:organizationId/batches/:batchId",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    getBatchDetails
+  "/:organizationId/batches/:batchId",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  getBatchDetails,
 );
 
 // Update batch details — Admin only
 router.patch(
-    "/:organizationId/batches/:batchId",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    updateBatch
+  "/:organizationId/batches/:batchId",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  updateBatch,
 );
 
 // Archive or restore batch — Admin only
 router.patch(
-    "/:organizationId/batches/:batchId/status",
-    authenticateUser,
-    requireTenant,
-    authorizeOrganizationRoles("admin"),
-    updateBatchStatus
+  "/:organizationId/batches/:batchId/status",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  updateBatchStatus,
 );
 
+// Enroll a student
+router.post(
+  "/:organizationId/batches/:batchId/enrollments",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  createEnrollment,
+);
 
+// Retrieve batch enrollments
+router.get(
+  "/:organizationId/batches/:batchId/enrollments",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  getEnrollments,
+);
+
+// Withdraw or reactivate enrollment
+router.patch(
+  "/:organizationId/batches/:batchId/enrollments/:enrollmentId/status",
+  authenticateUser,
+  requireTenant,
+  authorizeOrganizationRoles("admin"),
+  updateEnrollmentStatus,
+);
 
 module.exports = router;
