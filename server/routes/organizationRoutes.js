@@ -150,6 +150,10 @@ const {
     getChildReceipt
 } = require("../controllers/studentFinanceController");
 
+const {
+    getFinanceAnalytics
+} = require("../controllers/adminFinanceController");
+
 const router = express.Router();
 
 // Create organization
@@ -894,5 +898,14 @@ router.get(
     getChildReceipt
 );
 
+// Administrator financial analytics
+
+router.get(
+    "/:organizationId/finance-analytics",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getFinanceAnalytics
+);
 
 module.exports = router;
