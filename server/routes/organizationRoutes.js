@@ -136,6 +136,20 @@ const {
     getPayments
 } = require("../controllers/paymentController");
 
+const {
+    getPaymentSchedule,
+    getPaymentReceipt
+} = require("../controllers/paymentReportController");
+
+const {
+    getMyFinances,
+    getMyInvoice,
+    getMyReceipt,
+    getChildFinances,
+    getChildInvoice,
+    getChildReceipt
+} = require("../controllers/studentFinanceController");
+
 const router = express.Router();
 
 // Create organization
@@ -788,5 +802,97 @@ router.get(
     authorizeOrganizationRoles("admin"),
     getPayments
 );
+
+// Retrieve invoice installment schedule
+
+router.get(
+    "/:organizationId/batches/:batchId/invoices/:invoiceId/payment-schedule",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getPaymentSchedule
+);
+
+
+// Retrieve individual payment receipt
+
+router.get(
+    "/:organizationId/batches/:batchId/invoices/:invoiceId/payments/:paymentId/receipt",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getPaymentReceipt
+);
+
+
+// STUDENT FINANCIAL ROUTES
+
+// Retrieve own financial dashboard
+
+router.get(
+    "/:organizationId/my-finances",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("student"),
+    getMyFinances
+);
+
+
+// Retrieve own invoice and payment history
+
+router.get(
+    "/:organizationId/my-finances/invoices/:invoiceId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("student"),
+    getMyInvoice
+);
+
+
+// Retrieve own payment receipt
+
+router.get(
+    "/:organizationId/my-finances/invoices/:invoiceId/payments/:paymentId/receipt",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("student"),
+    getMyReceipt
+);
+
+
+// PARENT FINANCIAL ROUTES
+
+// Retrieve linked child's financial dashboard
+
+router.get(
+    "/:organizationId/my-children/:studentMembershipId/finances",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("parent"),
+    getChildFinances
+);
+
+
+// Retrieve linked child's invoice and payment history
+
+router.get(
+    "/:organizationId/my-children/:studentMembershipId/finances/invoices/:invoiceId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("parent"),
+    getChildInvoice
+);
+
+
+// Retrieve linked child's payment receipt
+
+router.get(
+    "/:organizationId/my-children/:studentMembershipId/finances/invoices/:invoiceId/payments/:paymentId/receipt",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("parent"),
+    getChildReceipt
+);
+
 
 module.exports = router;
