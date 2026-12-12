@@ -116,6 +116,26 @@ const {
     getChildExamResult,
 } = require("../controllers/examReportController");
 
+const {
+    createFeeStructure,
+    getFeeStructures,
+    getFeeStructureDetails,
+    updateFeeStructure,
+    updateFeeStructureStatus,
+} = require("../controllers/feeStructureController");
+
+const {
+    issueInvoice,
+    getInvoices,
+    getInvoiceDetails,
+    configureInvoiceTerms
+} = require("../controllers/invoiceController");
+
+const {
+    recordPayment,
+    getPayments
+} = require("../controllers/paymentController");
+
 const router = express.Router();
 
 // Create organization
@@ -655,5 +675,118 @@ router.get(
     getChildExamResult
 );
 
+
+// Create fee structure
+
+router.post(
+    "/:organizationId/batches/:batchId/fee-structures",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    createFeeStructure
+);
+
+// List fee structures
+
+router.get(
+    "/:organizationId/batches/:batchId/fee-structures",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getFeeStructures
+);
+
+// Retrieve fee structure details
+
+router.get(
+    "/:organizationId/batches/:batchId/fee-structures/:feeStructureId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getFeeStructureDetails
+);
+
+// Edit draft fee structure
+
+router.patch(
+    "/:organizationId/batches/:batchId/fee-structures/:feeStructureId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    updateFeeStructure
+);
+
+// Activate or archive fee structure
+
+router.patch(
+    "/:organizationId/batches/:batchId/fee-structures/:feeStructureId/status",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    updateFeeStructureStatus
+);
+
+// Issue student invoice
+
+router.post(
+    "/:organizationId/batches/:batchId/invoices",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    issueInvoice
+);
+
+
+// Retrieve batch invoices
+
+router.get(
+    "/:organizationId/batches/:batchId/invoices",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getInvoices
+);
+
+
+// Retrieve individual invoice
+
+router.get(
+    "/:organizationId/batches/:batchId/invoices/:invoiceId",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getInvoiceDetails
+);
+
+// Configure invoice discount and installment terms
+
+router.patch(
+    "/:organizationId/batches/:batchId/invoices/:invoiceId/terms",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    configureInvoiceTerms
+);
+
+// Record invoice payment
+
+router.post(
+    "/:organizationId/batches/:batchId/invoices/:invoiceId/payments",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    recordPayment
+);
+
+
+// Retrieve invoice payment history
+
+router.get(
+    "/:organizationId/batches/:batchId/invoices/:invoiceId/payments",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getPayments
+);
 
 module.exports = router;

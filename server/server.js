@@ -34,6 +34,12 @@ const Examination = require("./models/Examination");
 
 const ExamPaperResult = require("./models/ExamPaperResult");
 
+const FeeStructure = require("./models/FeeStructure");
+
+const Invoice = require("./models/Invoice");
+
+const Payment = require("./models/Payment");
+
 // Initialize Express application FIRST
 const app = express();
 
@@ -98,6 +104,9 @@ const startServer = async () => {
     await Submission.init();
     await Examination.init();
     await ExamPaperResult.init();
+    await FeeStructure.init();
+    await Invoice.init();
+    await Payment.init();
 
     const PORT = process.env.PORT || 5000;
 
