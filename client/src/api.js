@@ -1,9 +1,49 @@
+import { createReadPool } from './readPool.js';
+
 const BASE = (
     import.meta.env?.VITE_API_URL ||
     'http://localhost:5000/api/v1'
 ).replace(/\/+$/, '');
 let accessToken = null;
 let refreshPromise = null;
+let sessionRevision = 0;
+let canRefresh = true;
+let cookieQueue = Promise.resolve();
+const readPool = createReadPool();
+
+// Discard pending workspace reads when role, child, tenant or data changes.
+export function invalidateWorkspaceReads() {
+    readPool.invalidate();
+}
+
+// Session transitions are stronger than a workspace invalidation.
+export function clearClientSession() {
+    sessionRevision += 1;
+    accessToken = null;
+    refreshPromise = null;
+    canRefresh = false;
+    invalidateWorkspaceReads();
+}
+
+function assertSession(expected) {
+    if (sessionRevision !== expected) {
+        throw new Error('Request discarded because the account session changed.');
+    }
+}
+
+function sessionExpired() {
+    const error = new Error('Session expired. Please sign in again.');
+    error.status = 401;
+    return error;
+}
+
+// Order cookie-changing requests, so a late refresh cannot overwrite logout
+// or the cookie of a newer login. A failed request must not block the queue.
+function cookieOperation(task) {
+    const operation = cookieQueue.then(task);
+    cookieQueue = operation.catch(() => {});
+    return operation;
+}
 
 async function request(path, {
     method = 'GET',
@@ -54,70 +94,120 @@ async function request(path, {
     return result.data;
 }
 
-function refreshAccess() {
+function refreshAccess(expected = sessionRevision) {
+    assertSession(expected);
+    if (!canRefresh) return Promise.reject(sessionExpired());
     if (!refreshPromise) {
-        refreshPromise = request('/auth/refresh', {
-            method: 'POST'
-        }).then(data => {
-            accessToken = data.tokens.accessToken;
-            return accessToken;
-        }).catch(error => {
-            accessToken = null;
-            if (error.status === 400) error.status = 401;
-            throw error;
-        }).finally(() => {
-            refreshPromise = null;
+        const flight = cookieOperation(async () => {
+            assertSession(expected);
+            try {
+                const data = await request('/auth/refresh', { method: 'POST' });
+                assertSession(expected);
+                accessToken = data.tokens.accessToken;
+                return accessToken;
+            } catch (error) {
+                assertSession(expected);
+                accessToken = null;
+                if (error.status === 400) error.status = 401;
+                throw error;
+            }
         });
+        refreshPromise = flight;
+        const release = () => {
+            if (refreshPromise === flight) refreshPromise = null;
+        };
+        flight.then(release, release);
     }
     return refreshPromise;
 }
 
-async function authorized(path) {
-    const token = accessToken || (await refreshAccess());
+async function authorizedNetwork(path, expected, assertScope) {
+    assertScope();
+    assertSession(expected);
+    if (!canRefresh) throw sessionExpired();
+    const token = accessToken || (await refreshAccess(expected));
+    assertScope();
+    assertSession(expected);
     try {
-        return await request(path, {
-            token
-        });
+        const result = await request(path, { token });
+        assertScope();
+        assertSession(expected);
+        return result;
     } catch (error) {
+        assertScope();
+        assertSession(expected);
         if (error.status !== 401) throw error;
-        const replacement = accessToken && accessToken !== token ? accessToken : await refreshAccess();
-        return request(path, {
-            token: replacement
-        });
+        const replacement = accessToken && accessToken !== token
+            ? accessToken
+            : await refreshAccess(expected);
+        assertScope();
+        assertSession(expected);
+        try {
+            const result = await request(path, { token: replacement });
+            assertScope();
+            assertSession(expected);
+            return result;
+        } catch (retryError) {
+            assertScope();
+            assertSession(expected);
+            throw retryError;
+        }
     }
 }
 
+function authorized(path, { fresh = false } = {}) {
+    const expected = sessionRevision;
+    // Identity and guardian-link checks must always reach the server.
+    const securityCheck = path === '/auth/me' || /\/my-children(?:\?|$)/.test(path);
+    return readPool.read(
+        path,
+        assertScope => authorizedNetwork(path, expected, assertScope),
+        { fresh: fresh || securityCheck }
+    );
+}
+
 export async function login(email, password) {
-    const data = await request('/auth/login', {
-        method: 'POST',
-        body: {
-            email,
-            password
-        }
+    clearClientSession();
+    const expected = sessionRevision;
+    return cookieOperation(async () => {
+        assertSession(expected);
+        const data = await request('/auth/login', {
+            method: 'POST',
+            body: { email, password }
+        });
+        assertSession(expected);
+        accessToken = data.tokens.accessToken;
+        canRefresh = true;
+        return data.user;
     });
-    accessToken = data.tokens.accessToken;
-    return data.user;
 }
 
 export async function restoreSession() {
+    const expected = sessionRevision;
     try {
-        await refreshAccess();
-        return (await authorized('/auth/me')).user;
+        await refreshAccess(expected);
+        assertSession(expected);
+        return (await authorized('/auth/me', { fresh: true })).user;
     } catch (error) {
+        assertSession(expected);
         if ([400, 401].includes(error.status)) return null;
         throw error;
     }
 }
 
 export async function logout() {
-    try {
-        await request('/auth/logout', {
-            method: 'POST'
-        });
-    } catch (error) {
-        if (![400, 401].includes(error.status)) throw error;
-    }
-    accessToken = null;
+    clearClientSession();
+    const expected = sessionRevision;
+    return cookieOperation(async () => {
+        assertSession(expected);
+        try {
+            await request('/auth/logout', { method: 'POST' });
+        } catch (error) {
+            assertSession(expected);
+            if (![400, 401].includes(error.status)) throw error;
+        }
+        assertSession(expected);
+    });
 }
 
 export async function listOrganizations() {
@@ -129,21 +219,34 @@ export function getOrganization(id) {
 }
 
 // Organization and onboarding APIs.
-export const workspaceRead = (id, path) => authorized(`/organizations/${encodeURIComponent(id)}${path}`);
+export const workspaceRead = (id, path, options) => authorized(`/organizations/${encodeURIComponent(id)}${path}`, options);
 export const registerAccount = body => request('/auth/register', {
     method: 'POST',
     body
 });
 export const listInvitations = async () => (await authorized('/organizations/invitations')).invitations;
 
-async function authenticatedPost(path, body) {
-    // Refresh/check session before a write. Never automatically replay a write.
-    await authorized('/auth/me');
-    return request(path, {
-        method: 'POST',
-        body,
-        token: accessToken
-    });
+async function authenticatedWrite(path, method, body) {
+    const expected = sessionRevision;
+    invalidateWorkspaceReads();
+    try {
+        // Always perform a fresh identity check. Never share or replay writes.
+        await authorized('/auth/me', { fresh: true });
+        assertSession(expected);
+        const result = await request(path, { method, body, token: accessToken });
+        assertSession(expected);
+        return result;
+    } catch (error) {
+        assertSession(expected);
+        throw error;
+    } finally {
+        // Even a lost response can mean the server committed a mutation.
+        if (sessionRevision === expected) invalidateWorkspaceReads();
+    }
+}
+
+function authenticatedPost(path, body) {
+    return authenticatedWrite(path, 'POST', body);
 }
 export const acceptWorkspaceInvite = id => authenticatedPost(`/organizations/invitations/${encodeURIComponent(id)}/accept`);
 export const createWorkspace = body => authenticatedPost('/organizations', body);
@@ -155,12 +258,7 @@ export async function workspaceWrite(id, path, method, body) {
         throw new Error('Unsupported write method.');
     }
 
-    await authorized('/auth/me');
-    return request(`/organizations/${encodeURIComponent(id)}${path}`, {
-        method,
-        body,
-        token: accessToken
-    });
+    return authenticatedWrite(`/organizations/${encodeURIComponent(id)}${path}`, method, body);
 }
 export const readWorkspace = workspaceRead;
 
@@ -191,15 +289,15 @@ export function requestPasswordReset(body) {
 }
 
 export async function resetAccountPassword(body) {
-    const result = await request('/auth/reset-password', {
-        method: 'POST',
-        body
+    const expected = sessionRevision;
+    return cookieOperation(async () => {
+        assertSession(expected);
+        const result = await request('/auth/reset-password', { method: 'POST', body });
+        assertSession(expected);
+        clearClientSession();
+        return result;
     });
-
-    accessToken = null;
-    return result;
 }
-
 
 // Personal profiles are independent of organization membership.
 export function getMyProfile() {
@@ -207,12 +305,7 @@ export function getMyProfile() {
 }
 
 export async function saveMyRoleProfile(role, body) {
-    await authorized('/auth/me');
-    return request(`/auth/profile/${encodeURIComponent(role)}`, {
-        method: 'PATCH',
-        body,
-        token: accessToken
-    });
+    return authenticatedWrite(`/auth/profile/${encodeURIComponent(role)}`, 'PATCH', body);
 }
 
 
@@ -220,3 +313,4 @@ export async function saveMyRoleProfile(role, body) {
 export function addMyAccountRole(body) {
     return authenticatedPost('/auth/roles', body);
 }
+

@@ -1,0 +1,98 @@
+--- tests/ui-audit.cjs
+PASS Skip link points to focusable workspace content
+PASS Mobile toggle controls the complete collapsible region
+PASS Escape closes navigation and restores toggle focus
+PASS Route changes focus the screen heading
+PASS Workspace clearing closes menu and clears request scope
+PASS A workspace without an allowed role fails closed
+PASS Page recovery calls read navigation, never a write handler
+PASS Parent links are cleared before each fresh check
+PASS Error notifications do not disappear on a timer
+PASS Narrow screens and keyboard focus have explicit styles
+10 UI audit source checks passed.
+--- tests/landing-page.cjs
+PASS Role-specific signup options exist in the existing App
+PASS Public page keeps the session-restoration guard
+PASS Heavy scene remains optional and scripts-only sandboxed
+PASS Local assets exist; no added font file
+PASS Reduced motion avoids loading the original scene
+PASS Valid iframe actions navigate using fixed application callbacks
+PASS Wrong window, wrong origin and wrong marker are ignored
+PASS Unrecognized actions and malformed data cannot navigate
+PASS Busy authentication rejects scene signup and login actions
+PASS Ready and failure events take their defined paths
+PASS Unmounted frame messages are ignored
+PASS Unconnected public tutor search and booking are not advertised as working
+12 landing-page checks passed.
+--- tests/request-cache.cjs
+PASS Identical simultaneous GETs share one request and independent response objects
+PASS Sequential reads always revalidate; no completed response cache
+PASS Organization, child, query, month and pagination paths stay distinct
+PASS Fresh option bypasses an identical pending request
+PASS Guardian link checks never share pending results
+PASS Scope invalidation rejects delayed old results without disturbing new requests
+PASS Old rejection cannot evict a newer pending request for the same key
+PASS Failures are not cached and subsequent reads retry normally
+PASS Pending pool has a bounded number of tracked keys
+PASS Successful write invalidates pending reads and the next read reaches server
+PASS Reads started while a write is pending are invalidated at completion
+PASS Failed mutation still invalidates reads and is not replayed on 401
+PASS Concurrent expired GETs use one token refresh and each retry once
+PASS A second GET 401 is propagated without a retry loop
+PASS 403 never triggers token refresh or retry
+PASS Logout invalidates old data, blocks automatic refresh and clears credentials
+PASS Logout waits for an already dispatched refresh before changing cookies
+PASS Account switch cannot share same-path pending data or old access token
+PASS Late old-session 401 cannot refresh or sign out the new session
+PASS Session switch during write preflight prevents old write dispatch
+PASS Session restore shares refresh but performs separate fresh identity checks
+PASS Workspace switch during token refresh prevents retry of old path
+PASS Failed server logout still closes local session, no silent refresh
+PASS Successful password reset closes local session
+PASS Login waits for old refresh and subsequent reads use only new token
+PASS Parallel reads preserve ordering and wait for every failure; prioritize 401
+26 request-cache and session security tests passed.
+--- tests/attendance-calendar.cjs
+PASS Valid month format and range
+PASS Month navigation crosses year boundaries
+PASS Month navigation respects API year bounds
+PASS Month labels are stable
+PASS IST day rolls over before UTC midnight
+PASS Leap year and century rules
+PASS Monday-first calendar aligns dates and complete weeks
+PASS Sunday start uses six leading cells and six weeks when needed
+PASS Multiple sessions on one date retain counts by status
+PASS Absent and excused remain distinct
+PASS An empty day never becomes an absence
+PASS Invalid dates and other months do not enter calendar
+PASS Teaching calendar uses session lifecycle rather than learner status
+PASS Unexpected status is neutral, not present or absent
+PASS Selecting a date preserves all original records for that date
+PASS Show all dates restores original array without modifying it
+16 attendance calendar tests passed.
+--- tests/scoped-names.cjs
+PASS getClassSessionDetails: assigned tutor gets name, no new private fields
+PASS getClassSessionDetails: reassigned tutor denied before learner lookup
+PASS getClassSessionDetails: suspended tutor denied before learner lookup
+PASS getClassSessionDetails: other organization denied before learner lookup
+PASS getClassSessionDetails: archived batch admin read still works
+PASS getSubmissions: assigned tutor gets name, no new private fields
+PASS getSubmissions: reassigned tutor denied before learner lookup
+PASS getSubmissions: suspended tutor denied before learner lookup
+PASS getSubmissions: other organization denied before learner lookup
+PASS getSubmissions: archived batch admin read still works
+PASS getSubmissionDetails: assigned tutor gets name, no new private fields
+PASS getSubmissionDetails: reassigned tutor denied before learner lookup
+PASS getSubmissionDetails: suspended tutor denied before learner lookup
+PASS getSubmissionDetails: other organization denied before learner lookup
+PASS getSubmissionDetails: archived batch admin read still works
+PASS getExamPaperMarks: assigned tutor gets name, no new private fields
+PASS getExamPaperMarks: reassigned tutor denied before learner lookup
+PASS getExamPaperMarks: suspended tutor denied before learner lookup
+PASS getExamPaperMarks: other organization denied before learner lookup
+PASS getExamPaperMarks: archived batch admin read still works
+PASS Missing and cross-tenant learner rows retained without names
+PASS Empty helper input makes no DB query
+PASS Lookup without transaction fails closed
+PASS Submission lookups limited to returned page, not extra pagination row
+24 mocked assertions passed.

@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { withLearnerNames } = require("../utils/learnerNames");
 const { guardAcademicWrite } = require("../utils/academicConflict");
 const Batch = require("../models/Batch");
 const Assignment = require("../models/Assignment");
@@ -95,7 +96,7 @@ async function review(req, res, action) {
                     .session(session).lean();
                 return { status: 200, data: {
                     assignment: assignmentInfo,
-                    submissions: rows.slice(0, 50),
+                    submissions: await withLearnerNames(rows.slice(0, 50), organizationId, session),
                     page: Number(page), hasMore: rows.length > 50,
                 } };
             }
@@ -105,7 +106,8 @@ async function review(req, res, action) {
                 const submission = await Submission.findOne(filter)
                     .select(detailFields).session(session).lean();
                 if (!submission) return reject(404, "Submission not found.");
-                return { status: 200, data: { assignment: assignmentInfo, submission } };
+                const [namedSubmission] = await withLearnerNames([submission], organizationId, session);
+                return { status: 200, data: { assignment: assignmentInfo, submission: namedSubmission } };
             }
 
             const doc = await Submission.findOne(filter).session(session);

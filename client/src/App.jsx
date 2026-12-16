@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
+import './workspace.css';
+import LinenLanding from './components/landing/LinenLanding';
+import ToastProvider from './components/ui/Toast';
+import { useToast } from './components/ui/toastContext';
+import { TableSkeleton } from './components/ui/Skeleton';
+import SearchableSelect from './components/ui/SearchableSelect';
 import {
     login,
     logout,
@@ -17,22 +23,47 @@ import {
     resetAccountPassword,
     getMyProfile,
     saveMyRoleProfile,
-    addMyAccountRole
+    addMyAccountRole,
+    clearClientSession,
+    invalidateWorkspaceReads
 } from './api';
-import {
-    CoursesDesk,
-    PeopleDesk,
-    GuardianDesk,
-    TeachingDesk,
-    LearnerDesk,
-    LearnerInvoices,
-    LearningOverview
-} from './AcademicWorkspace';
 import { DeskActivity } from './DeskActivity';
 import ProfileDesk from './ProfileDesk';
 import { AccountOnboarding, WorkspaceOnboarding } from './OnboardingDesk';
 import InstituteProfileDesk from './InstituteProfileDesk';
 import { SignupDetails, InstituteCreationDetails } from './RegistrationDetails';
+// Public pages and account selection no longer eagerly load academic desks.
+const CoursesDesk = lazy(() => import('./AcademicWorkspace').then(module => ({ default: module.CoursesDesk })));
+const PeopleDesk = lazy(() => import('./AcademicWorkspace').then(module => ({ default: module.PeopleDesk })));
+const GuardianDesk = lazy(() => import('./AcademicWorkspace').then(module => ({ default: module.GuardianDesk })));
+const TeachingDesk = lazy(() => import('./AcademicWorkspace').then(module => ({ default: module.TeachingDesk })));
+const LearnerDesk = lazy(() => import('./AcademicWorkspace').then(module => ({ default: module.LearnerDesk })));
+const LearnerInvoices = lazy(() => import('./AcademicWorkspace').then(module => ({ default: module.LearnerInvoices })));
+const LearningOverview = lazy(() => import('./AcademicWorkspace').then(module => ({ default: module.LearningOverview })));
+
+class AcademicModuleBoundary extends Component {
+    state = { failed: false };
+
+    static getDerivedStateFromError() {
+        return { failed: true };
+    }
+
+    render() {
+        if (this.state.failed) {
+            return (
+                <article className="card" role="alert">
+                    <h2>Unable to open academic workspace</h2>
+                    <p>Reload the application to try again. Unsaved changes may be lost.</p>
+                    <button type="button" onClick={() => window.location.reload()}>
+                        Reload application
+                    </button>
+                </article>
+            );
+        }
+        return this.props.children;
+    }
+}
+
 const roles = {
     admin: 'Administrator',
     tutor: 'Tutor',
@@ -306,7 +337,8 @@ function Finance({
     </section>;
 }
 
-export default function App() {
+function WorkspaceApp() {
+    const toast = useToast();
     const [user, setUser] = useState(null),
         [view, setView] = useState('landing');
     const [appBusy, setBusy] = useState(true),
@@ -330,6 +362,26 @@ export default function App() {
     const lock = useRef(true);
     const deskLock = useRef(false);
     const [deskBusy, setDeskBusy] = useState(false);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const menuButtonRef = useRef(null);
+    const screenHeadingRef = useRef(null);
+    const previousLocation = useRef('');
+    const location = user
+        ? `workspace:${workspace?.organization._id || ''}:${role}:${screen}`
+        : `public:${view}`;
+
+    useEffect(() => {
+        const previous = previousLocation.current;
+        previousLocation.current = location;
+        if (previous && previous !== location) {
+            screenHeadingRef.current?.focus();
+        }
+    }, [location]);
+
+    function closeMenu() {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+    }
     const busy = appBusy || deskBusy;
 
     // App owns the shared lock. Desks can only acquire or release it.
@@ -352,6 +404,9 @@ export default function App() {
         setResult(null);
     }
     function clearWorkspace() {
+        setMenuOpen(false);
+        invalidateWorkspaceReads();
+        toast.clear();
         setProfile(null);
         setWorkspace(null);
         setRole('');
@@ -361,6 +416,7 @@ export default function App() {
         clearAcademic();
     }
     function reset() {
+        clearClientSession();
         setUser(null);
         setWorkspaceType('solo');
         setOrgs([]);
@@ -407,8 +463,12 @@ export default function App() {
         try {
             await fn();
         } catch (e) {
-            if (authenticated && e.status === 401) reset();
-            setError(e.message);
+            if (authenticated && e.status === 401) {
+                reset();
+            } else if (authenticated) {
+                toast.notify(e.message || 'Request failed.', 'error');
+            }
+            setError(e.message || 'Request failed.');
         } finally {
             lock.current = false;
             setBusy(false);
@@ -511,7 +571,7 @@ export default function App() {
             const result = await saveMyRoleProfile(role, values);
             setProfile(result.profile);
             setProfileRevision(previous => previous + 1);
-            setNotice('Profile saved successfully.');
+            toast.notify('Profile saved successfully.');
         });
     }
     function selectWorkspace(value, preferredRole) {
@@ -524,11 +584,26 @@ export default function App() {
                 await reloadAccount();
                 throw new Error('This workspace role is no longer available.');
             }
+            const selectedRole = preferredRole || permitted[0];
+            if (!selectedRole) {
+                throw new Error('No authorized workspace role is available.');
+            }
             setWorkspace(w);
-            setRole(preferredRole || permitted[0] || '');
+            setRole(selectedRole);
+            if (selectedRole === 'parent') {
+                await loadParentChildren(value);
+            }
         });
     }
     const orgId = workspace?.organization._id;
+    const awaitingScreenData = Boolean(
+        appBusy && workspace && !data && (
+            screen === 'examinations' ||
+            screen === 'finances' ||
+            screen === 'institute-profile' ||
+            (screen === 'courses' && role === 'tutor')
+        )
+    );
     const learner = role === 'student' || role === 'parent';
     const allowedFinance = learner || role === 'admin';
     const canEditInstitute = role === 'admin' && workspace?.organization.type === 'institute';
@@ -586,18 +661,32 @@ export default function App() {
             setData(role === 'admin' ? r.analytics : r.dashboard);
         }
     }
+    // Revalidate guardian links before selecting any child. Never use an old
+    // child ID after a workspace switch, failed request or revoked link.
+    async function loadParentChildren(organizationId, preferred = '') {
+        invalidateWorkspaceReads();
+        setChildren([]);
+        setChild('');
+        clearAcademic();
+        const result = await workspaceRead(organizationId, '/my-children');
+        const available = result.children;
+        const selected = available.find(row => row.studentMembershipId === preferred)
+            ?? available[0];
+        const target = selected?.studentMembershipId || '';
+        setChildren(available);
+        setChild(target);
+        return target;
+    }
     function navigate(next) {
+        if (menuOpen) closeMenu();
         run(async () => {
+            invalidateWorkspaceReads();
             clearAcademic();
             setScreen(next);
-            if (role === 'parent') {
-                setChildren([]);
-                setChild('');
-                const c = await workspaceRead(orgId, '/my-children');
-                setChildren(c.children);
-                if (next !== 'overview') return;
-            }
-            await fetchScreen(next);
+            const target = role === 'parent'
+                ? await loadParentChildren(orgId, child)
+                : '';
+            await fetchScreen(next, 1, target);
         });
     }
     function saveInstituteProfile(values) {
@@ -605,7 +694,7 @@ export default function App() {
             const saved = await workspaceWrite(orgId, workspaceProfilePath, 'PATCH', values);
             setData(saved);
             setProfileRevision(previous => previous + 1);
-            setNotice(`${workspaceProfileLabel} saved successfully.`);
+            toast.notify(`${workspaceProfileLabel} saved successfully.`);
         });
     }
     function openResult(exam) {
@@ -615,53 +704,35 @@ export default function App() {
             setResult(r.report);
         });
     }
+    if (!user && view === 'landing') {
+        return (
+            <LinenLanding
+                busy={busy}
+                error={error}
+                onSignIn={() => {
+                    if (busy) return;
+                    go('login');
+                    window.scrollTo(0, 0);
+                }}
+                onJoin={selectedKind => {
+                    if (busy || !Object.hasOwn(signupDesigns, selectedKind)) return;
+                    setKind(selectedKind);
+                    go('signup');
+                    window.scrollTo(0, 0);
+                }}
+            />
+        );
+    }
     if (!user) return <main className="public">
         <header className="public-head">
             <Brand />
             <button
                 className="outline"
                 disabled={busy}
-                onClick={() => go(view === 'landing' ? 'login' : 'landing')}
-            >
-                {view === 'landing' ? 'Sign in' : 'Home'}
-            </button>
+                onClick={() => go('landing')}
+            >Home</button>
         </header>
-        {view === 'landing' ? <>
-            <section className="landing">
-                <div className="stack">
-                    <small className="eyebrow">A SPACE FOR EVERY LEARNER</small>
-                    <h1>Learning grows<br /> <em>together.</em></h1>
-                    <p>Connect teachers, students and families. Make every lesson, assessment and moment of progress count.</p>
-                    <button
-                        className="primary"
-                        disabled={busy}
-                        onClick={() => go('signup')}
-                    >Start your learning journey →</button>
-                    {busy && <small role="status">Restoring session…</small>}
-                    {error && <p role="alert" className="error">{error}</p>}
-                </div>
-                <div className="orbit">
-                    <div className="orbit-core">
-                        <Brand />
-                        <small>Learn · Teach · Grow</small>
-                    </div>
-                    <div className="orbit-note n1">✦ Meaningful feedback</div>
-                    <div className="orbit-note n2">◎ Learning milestones</div>
-                    <div className="orbit-note n3">↗ Connected families</div>
-                </div>
-            </section>
-            <section className="public-features">
-                {[
-                    ['Students', 'Learn at your pace'],
-                    ['Tutors', 'Teach with clarity'],
-                    ['Parents', 'Support every step'],
-                    ['Institutes', 'Build a learning community']
-                ].map(([a, b]) => <article className="card" key={a}>
-                    <small className="eyebrow">{a}</small>
-                    <h2>{b}</h2>
-                </article>)}
-            </section>
-        </> : <section className={`auth auth-${view === 'signup' ? kind : 'login'}`}>
+        <section className={`auth auth-${view === 'signup' ? kind : 'login'}`}>
             <aside className="auth-brand role-auth-brand">
                 <small className="eyebrow">
                     {view === 'signup' ? signupDesigns[kind].label : 'TUTORSPHERE STUDIO'}
@@ -669,7 +740,7 @@ export default function App() {
                 <div className="auth-emblem" aria-hidden="true">
                     <NavIcon screen={view === 'signup' ? signupDesigns[kind].icon : 'courses'} />
                 </div>
-                <h1>
+                <h1 ref={screenHeadingRef} tabIndex={-1}>
                     {view === 'signup' ? signupDesigns[kind].heading : 'Every learner matters.'}
                 </h1>
                 <h2 className="auth-emphasis">
@@ -841,7 +912,7 @@ export default function App() {
                     </button>
                 </form>
             </div>
-        </section>}
+        </section>
     </main>;
     return <DeskActivity.Provider value={{
         busy,
@@ -849,54 +920,50 @@ export default function App() {
         finish: finishDesk
     }}>
         <div className="shell">
-            <aside className="side">
-                <Brand />
-                <label>Learning workspace<select
-                        value={orgId || ''}
-                        disabled={busy}
-                        onChange={e => selectWorkspace(e.target.value)}
+            <a className="ts-workspace-skip" href="#workspace-main">Skip to workspace content</a>
+            <aside
+                className={`side${menuOpen ? ' mobile-open' : ''}`}
+                onKeyDown={event => {
+                    if (menuOpen && event.key === 'Escape') {
+                        event.preventDefault();
+                        closeMenu();
+                    }
+                }}
+            >
+                <div className="sidebar-brand">
+                    <Brand />
+                    <button
+                        type="button"
+                        className="mobile-menu-toggle"
+                        ref={menuButtonRef}
+                        aria-expanded={menuOpen}
+                        aria-controls="workspace-controls"
+                        onClick={() => setMenuOpen(previous => !previous)}
                     >
-                        <option value="">Choose workspace</option>
-                        {orgs.map(o => <option key={o.organization._id} value={o.organization._id}>{o.organization.name}</option>)}
-                    </select></label>
-                {workspace && <label>My role<select
-                        value={role}
-                        disabled={busy}
-                        onChange={e => {
-                            setRole(e.target.value);
-                            setScreen('overview');
-                            setChildren([]);
-                            setChild('');
-                            clearAcademic();
-                            setError('');
-                        }}
-                    >
-                        {roleList(workspace.membership).map(r => <option key={r} value={r}>{roles[r]}</option>)}
-                    </select></label>}
-                <nav aria-label="Workspace navigation">
-                    {workspace && <small className="nav-section-label">LEARNING & TEACHING</small>}
-                    {(workspace ? navigation.filter(([k]) => !['finances', 'fees-admin'].includes(k)) : []).map(([k, t]) => <button
-                        key={k}
-                        disabled={busy}
-                        aria-current={screen === k ? 'page' : undefined}
-                        onClick={() => navigate(k)}
-                    >
-                        <NavIcon screen={k} />
-                        <span>{t}</span>
-                    </button>)}
-                    {workspace && allowedFinance && <small className="nav-section-label nav-section-secondary">ADMINISTRATION</small>}
-                    {canEditWorkspaceProfile && (
-                        <button
+                        {menuOpen ? 'Close menu' : 'Menu'}
+                    </button>
+                </div>
+                <div className="workspace-controls" id="workspace-controls">
+                    <label>Learning workspace<select
+                            aria-label="Learning workspace"
+                            value={orgId || ''}
                             disabled={busy}
-                            aria-current={screen === 'institute-profile' ? 'page' : undefined}
-                            onClick={() => navigate('institute-profile')}
+                            onChange={e => selectWorkspace(e.target.value)}
                         >
-                            <NavIcon screen="people" />
-                            <span>{workspaceProfileLabel}</span>
-                        </button>
-                    )}
-                    {(workspace ? navigation.filter(([k]) => ['finances', 'fees-admin'].includes(k)) : []).map(([k, t]) => (
-                        <button
+                            <option value="">Choose workspace</option>
+                            {orgs.map(o => <option key={o.organization._id} value={o.organization._id}>{o.organization.name}</option>)}
+                        </select></label>
+                    {workspace && <label>My role<select
+                            aria-label="My role"
+                            value={role}
+                            disabled={busy}
+                            onChange={e => selectWorkspace(orgId, e.target.value)}
+                        >
+                            {roleList(workspace.membership).map(r => <option key={r} value={r}>{roles[r]}</option>)}
+                        </select></label>}
+                    <nav id="workspace-navigation" aria-label="Workspace navigation">
+                        {workspace && <small className="nav-section-label">LEARNING & TEACHING</small>}
+                        {(workspace ? navigation.filter(([k]) => !['finances', 'fees-admin'].includes(k)) : []).map(([k, t]) => <button
                             key={k}
                             disabled={busy}
                             aria-current={screen === k ? 'page' : undefined}
@@ -904,51 +971,99 @@ export default function App() {
                         >
                             <NavIcon screen={k} />
                             <span>{t}</span>
-                        </button>
-                    ))}
-                </nav>
-                <button
-                    className="side-link"
-                    aria-current={screen === 'profile' ? 'page' : undefined}
-                    disabled={busy}
-                    onClick={openProfile}
-                >My profile</button>
-                <button
-                    className="side-link"
-                    disabled={busy}
-                    onClick={() => run(async () => {
-                        clearWorkspace();
-                        await reloadAccount();
-                    })}
-                >My workspaces & invitations</button>
+                        </button>)}
+                        {workspace && allowedFinance && <small className="nav-section-label nav-section-secondary">ADMINISTRATION</small>}
+                        {canEditWorkspaceProfile && (
+                            <button
+                                disabled={busy}
+                                aria-current={screen === 'institute-profile' ? 'page' : undefined}
+                                onClick={() => navigate('institute-profile')}
+                            >
+                                <NavIcon screen="people" />
+                                <span>{workspaceProfileLabel}</span>
+                            </button>
+                        )}
+                        {(workspace ? navigation.filter(([k]) => ['finances', 'fees-admin'].includes(k)) : []).map(([k, t]) => (
+                            <button
+                                key={k}
+                                disabled={busy}
+                                aria-current={screen === k ? 'page' : undefined}
+                                onClick={() => navigate(k)}
+                            >
+                                <NavIcon screen={k} />
+                                <span>{t}</span>
+                            </button>
+                        ))}
+                    </nav>
+                    <button
+                        className="side-link"
+                        aria-current={screen === 'profile' ? 'page' : undefined}
+                        disabled={busy}
+                        onClick={openProfile}
+                    >My profile</button>
+                    <button
+                        className="side-link"
+                        disabled={busy}
+                        onClick={() => run(async () => {
+                            clearWorkspace();
+                            await reloadAccount();
+                        })}
+                    >My workspaces & invitations</button>
+                </div>
             </aside>
-            <main className="content" aria-busy={busy}>
+            <main className="content" id="workspace-main" tabIndex={-1} aria-busy={busy}>
                 <header className="top">
                     <div>
                         <small className="eyebrow">
                             {workspace?.organization.name || 'YOUR LEARNING COMMUNITY'}
                         </small>
-                        <h1>
-                            {screen === 'profile' ? 'My profile' : screen === 'institute-profile' ? workspaceProfileLabel : workspace ? screen === 'overview' ? 'Learning overview' : navigation.find(([k]) => k === screen)?.[1] : 'Your workspaces'}
+                        <h1 ref={screenHeadingRef} tabIndex={-1}>
+                            {screen === 'profile' ? 'My profile' : screen === 'institute-profile' ? workspaceProfileLabel : workspace ? screen === 'overview' ? 'Dashboard' : navigation.find(([k]) => k === screen)?.[1] : 'Your workspaces'}
                         </h1>
                     </div>
                     <div className="row">
-                        <small>
-                            {name(user)}
-                        </small>
+                        <div className="workspace-account">
+                            <span className="account-avatar" aria-hidden="true">
+                                {`${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase()}
+                            </span>
+                            <div>
+                                <strong>{name(user)}</strong>
+                                <small>{workspace ? roles[role] : 'My account'}</small>
+                            </div>
+                        </div>
                         <button
                             className="outline"
                             disabled={busy}
                             onClick={() => run(async () => {
-                                await logout();
-                                reset();
+                                try {
+                                    await logout();
+                                } catch {
+                                    throw new Error('Signed out locally, but server sign-out could not be confirmed. On a shared device, clear this site’s cookies before leaving.');
+                                } finally {
+                                    reset();
+                                }
                             })}
                         >Sign out</button>
                     </div>
                 </header>
                 {error && <p className="error" role="alert">{error}</p>}
-                {notice && <p role="status">{notice}</p>}
-                {busy && <p role="status">Loading…</p>}
+                {error && !busy && workspace && !data && (
+                    screen === 'examinations' || screen === 'finances' ||
+                    screen === 'institute-profile' || (screen === 'courses' && role === 'tutor')
+                ) && (
+                    <button type="button" onClick={() => {
+                        screenHeadingRef.current?.focus();
+                        navigate(screen);
+                    }}>
+                        Retry loading this page
+                    </button>
+                )}
+                {awaitingScreenData && <TableSkeleton />}
+                {appBusy && !awaitingScreenData && (
+                    <p className="ts-request-status" role="status">
+                        Updating workspace…
+                    </p>
+                )}
                 {screen === 'profile' && profile ? (
                     <ProfileDesk
                         profile={profile}
@@ -1000,7 +1115,7 @@ export default function App() {
                                         run(async () => {
                                             const result = await addMyAccountRole(body);
                                             setUser(previous => ({ ...previous, roles: result.roles }));
-                                            setNotice('Account role added. Ask a workspace administrator for an invitation.');
+                                            toast.notify('Account role added. Ask a workspace administrator for an invitation.');
                                             await reloadAccount();
                                         });
                                     }}
@@ -1085,7 +1200,7 @@ export default function App() {
                                 disabled={busy}
                                 onClick={() => run(async () => {
                                     await acceptWorkspaceInvite(i._id);
-                                    setNotice('Invitation accepted. Choose your authorized workspace role.');
+                                    toast.notify('Invitation accepted. Choose your authorized workspace role.');
                                     setInvites(old => old.filter(x => x._id !== i._id));
                                     await reloadAccount();
                                 })}
@@ -1109,7 +1224,7 @@ export default function App() {
                                     await createWorkspace(body);
                                     form.reset();
                                     setWorkspaceType('solo');
-                                    setNotice('Workspace created. Select it to continue.');
+                                    toast.notify('Workspace created. Select it to continue.');
                                     await reloadAccount();
                                 });
                             }}
@@ -1144,51 +1259,62 @@ export default function App() {
                         </form>
                     </details>}
                 </section> : <section className="stack">
-                    {screen === 'overview' && <>
-                        <article className="hero">
-                            <small>{roles[role]}</small>
-                            <h2>{{
-                                    admin: 'Build a thriving learning centre.',
-                                    tutor: 'Make every lesson count.',
-                                    student: 'Keep growing, one lesson at a time.',
-                                    parent: 'Support every step of their learning.'
-                                }[role]}</h2>
-                            <p>Focus on learning, teaching and meaningful academic progress.</p>
-                        </article>
-                        <WorkspaceOnboarding
-                            role={role}
-                            canEditInstitute={canEditInstitute}
-                            busy={busy}
-                            navigate={navigate}
-                        />
-                        <small className="role-note">Account roles: {user.roles.map(r => roles[r]).join(' · ')}. Organization roles are separately authorized.</small>
-                    </>}
-                    {role === 'parent' && <article className="card">
-                        {screen === 'overview' && <button
-                            type="button"
+                    {screen === 'overview' && (
+                        <div className={`dashboard-heading dashboard-welcome dashboard-${role}`}>
+                            <div className="dashboard-welcome-copy">
+                                <small className="eyebrow">{roles[role]} / {workspace.organization.name}</small>
+                                <h2>{role === 'admin' ? 'Lead your learning community.' : role === 'tutor' ? `Ready to teach, ${user.firstName}?` : role === 'parent' ? `Stay connected, ${user.firstName}.` : `Keep learning, ${user.firstName}.`}</h2>
+                                <p>{role === 'admin' ? 'Organize courses, support educators and keep your learning space on track.' : role === 'tutor' ? 'See your batches, class sessions and assessment deadlines in one place.' : role === 'parent' ? 'Follow your authorized learner’s attendance, assignments and progress.' : 'Focus on your next assignment, attendance and academic progress.'}</p>
+                                <button
+                                    className="dashboard-hero-action"
+                                    disabled={busy}
+                                    onClick={() => navigate(role === 'admin' ? 'people' : role === 'tutor' ? 'attendance-admin' : role === 'parent' ? 'academic-progress' : 'assignments')}
+                                >
+                                    {role === 'admin' ? 'Manage people' : role === 'tutor' ? 'Open attendance' : role === 'parent' ? 'View learning progress' : 'My assignments'} <span aria-hidden="true">↗</span>
+                                </button>
+                            </div>
+                            <div className="dashboard-welcome-aside">
+                                <small>WORKSPACE OVERVIEW</small>
+                                <strong>{new Intl.DateTimeFormat('en-IN', {
+                                    weekday: 'long',
+                                    day: 'numeric',
+                                    month: 'long',
+                                    timeZone: 'Asia/Kolkata'
+                                }).format(new Date())}</strong>
+                                <details className="dashboard-guide">
+                                    <summary>Getting started</summary>
+                                    <WorkspaceOnboarding
+                                        role={role}
+                                        canEditInstitute={canEditInstitute}
+                                        busy={busy}
+                                        navigate={navigate}
+                                    />
+                                </details>
+                            </div>
+                        </div>
+                    )}
+                    {role === 'parent' && <article className="card dashboard-toolbar">
+                        <SearchableSelect
+                            label="Linked child"
                             disabled={busy}
-                            onClick={() => run(async () => {
-                                setChildren((await workspaceRead(orgId, '/my-children')).children);
-                                setChild('');
-                                clearAcademic();
-                            })}
-                        >Load linked children</button>}
-                        <label>Linked child<select
-                                disabled={busy}
-                                value={child}
-                                onChange={e => {
-                                    const c = e.target.value;
-                                    run(async () => {
-                                        setChild(c);
-                                        await fetchScreen(screen, 1, c);
-                                    });
-                                }}
-                            >
-                                <option value="">Select an authorized child</option>
-                                {children.map(c => <option key={c.studentMembershipId} value={c.studentMembershipId}>
-                                    {name(c)}
-                                </option>)}
-                            </select>{!children.length && <small>No active links. Use Guardian connections to request a verified relationship.</small>}</label>
+                            value={child}
+                            placeholder="Select an authorized child"
+                            options={children.map(c => [
+                                c.studentMembershipId,
+                                children.some(other => other.studentMembershipId !== c.studentMembershipId && name(other) === name(c))
+                                    ? `${name(c)} · ${c.studentMembershipId}` : name(c)
+                            ])}
+                            onChange={c => {
+                                run(async () => {
+                                    const authorizedChild = await loadParentChildren(orgId, c);
+                                    await fetchScreen(screen, 1, authorizedChild);
+                                });
+                            }}
+                        />
+                        <button type="button" disabled={busy} onClick={() => navigate(screen)}>
+                            Refresh linked children
+                        </button>
+                        {!children.length && <small>{busy ? 'Checking authorized connections…' : error ? 'Connections could not be confirmed. Refresh linked children to check again.' : 'No active links. Use Guardian connections to request a verified relationship.'}</small>}
                     </article>}
                     {screen === 'courses' && role === 'tutor' && data && (
                         <article className="card">
@@ -1248,66 +1374,79 @@ export default function App() {
                         busy={busy}
                         load={p => run(() => fetchScreen(screen, p))}
                     />}
-                    {screen === 'overview' && <LearningOverview
-                        key={`${orgId}:${role}:${child}`}
-                        orgId={orgId}
-                        role={role}
-                        child={child}
-                        onExpired={expired}
-                        navigate={navigate}
-                        busy={busy}
-                    />}
-                    {screen === 'institute-profile' && canEditWorkspaceProfile && data?.profile && (
-                        <InstituteProfileDesk
-                            key={`${orgId}:${profileRevision}`}
-                            profile={data.profile}
-                            busy={busy}
-                            onSave={saveInstituteProfile}
-                        />
-                    )}
-                    {screen === 'courses' && role === 'admin' && <CoursesDesk
-                        key={orgId}
-                        orgId={orgId}
-                        onExpired={expired}
-                    />}
-                    {((screen === 'guardian-requests' && learner) ||
-                        (screen === 'people' && role === 'admin')) && <GuardianDesk
-                        key={`${orgId}:${role}`}
-                        orgId={orgId}
-                        role={role}
-                        onExpired={expired}
-                    />}
-                    {screen === 'people' && role === 'admin' && <PeopleDesk
-                        key={orgId}
-                        orgId={orgId}
-                        onExpired={expired}
-                        orgType={workspace.organization.type}
-                    />}
-                    {(['admin', 'tutor'].includes(role) && ['attendance-admin', 'assignments-admin', 'exams-admin'].includes(screen) || role === 'admin' && screen === 'fees-admin') && <TeachingDesk
-                        key={`${orgId}:${role}:${screen}`}
-                        orgId={orgId}
-                        role={role}
-                        screen={screen}
-                        onExpired={expired}
-                    />}
-                    {learner && ['attendance', 'academic-progress', 'assignments'].includes(screen) && <LearnerDesk
-                        key={`${orgId}:${role}:${child}:${screen}`}
-                        orgId={orgId}
-                        role={role}
-                        child={child}
-                        screen={screen}
-                        onExpired={expired}
-                    />}
-                    {screen === 'finances' && data && learner && <LearnerInvoices
-                        key={`${orgId}:${role}:${child}:${data.page}`}
-                        orgId={orgId}
-                        role={role}
-                        child={child}
-                        report={data}
-                        onExpired={expired}
-                    />}
+                    <AcademicModuleBoundary key={`${orgId}:${role}:${child}:${screen}`}>
+                        <Suspense fallback={<TableSkeleton />}>
+                            {screen === 'overview' && <LearningOverview
+                                key={`${orgId}:${role}:${child}`}
+                                orgId={orgId}
+                                role={role}
+                                child={child}
+                                onExpired={expired}
+                                navigate={navigate}
+                                busy={busy}
+                            />}
+                            {screen === 'institute-profile' && canEditWorkspaceProfile && data?.profile && (
+                                <InstituteProfileDesk
+                                    key={`${orgId}:${profileRevision}`}
+                                    profile={data.profile}
+                                    busy={busy}
+                                    onSave={saveInstituteProfile}
+                                />
+                            )}
+                            {screen === 'courses' && role === 'admin' && <CoursesDesk
+                                key={orgId}
+                                orgId={orgId}
+                                onExpired={expired}
+                            />}
+                            {((screen === 'guardian-requests' && learner) ||
+                                (screen === 'people' && role === 'admin')) && <GuardianDesk
+                                key={`${orgId}:${role}`}
+                                orgId={orgId}
+                                role={role}
+                                onExpired={expired}
+                            />}
+                            {screen === 'people' && role === 'admin' && <PeopleDesk
+                                key={orgId}
+                                orgId={orgId}
+                                onExpired={expired}
+                                orgType={workspace.organization.type}
+                            />}
+                            {(['admin', 'tutor'].includes(role) && ['attendance-admin', 'assignments-admin', 'exams-admin'].includes(screen) || role === 'admin' && screen === 'fees-admin') && <TeachingDesk
+                                key={`${orgId}:${role}:${screen}`}
+                                orgId={orgId}
+                                role={role}
+                                screen={screen}
+                                onExpired={expired}
+                            />}
+                            {learner && ['attendance', 'academic-progress', 'assignments'].includes(screen) && <LearnerDesk
+                                key={`${orgId}:${role}:${child}:${screen}`}
+                                orgId={orgId}
+                                role={role}
+                                child={child}
+                                screen={screen}
+                                onExpired={expired}
+                            />}
+                            {screen === 'finances' && data && learner && <LearnerInvoices
+                                key={`${orgId}:${role}:${child}:${data.page}`}
+                                orgId={orgId}
+                                role={role}
+                                child={child}
+                                report={data}
+                                onExpired={expired}
+                            />}
+                        </Suspense>
+                    </AcademicModuleBoundary>
                 </section>}
             </main>
         </div>
     </DeskActivity.Provider>;
+}
+
+
+export default function App() {
+    return (
+        <ToastProvider>
+            <WorkspaceApp />
+        </ToastProvider>
+    );
 }

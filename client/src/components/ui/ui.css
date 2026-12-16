@@ -1,0 +1,482 @@
+/* Session 159: shared Linen Studio feedback components. */
+.ts-skeleton {
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    max-width: 100%;
+    background: #deded4;
+    border-radius: 8px;
+}
+
+.ts-skeleton::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, #ffffffa0, transparent);
+    animation: ts-shimmer 1.6s infinite;
+}
+
+.ts-skeleton-circle {
+    border-radius: 50%;
+}
+
+.ts-list-skeleton {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+}
+
+.ts-skeleton-table-row {
+    display: grid;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #eeece3;
+}
+
+.ts-skeleton-table-row:last-child {
+    border-bottom: 0;
+}
+
+.ts-request-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: #586b4e;
+    font-size: 0.85rem;
+}
+
+.ts-request-status::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border: 2px solid #deded4;
+    border-top-color: #586b4e;
+    border-radius: 50%;
+    animation: ts-spin 0.8s linear infinite;
+}
+
+.ts-toast-region {
+    position: fixed;
+    z-index: 1000;
+    right: 20px;
+    bottom: 20px;
+    width: min(380px, calc(100vw - 40px));
+    display: grid;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.ts-toast {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 30px;
+    gap: 12px;
+    align-items: start;
+    padding: 14px;
+    border: 1px solid #d6d7ca;
+    border-left: 4px solid #586b4e;
+    border-radius: 14px;
+    background: #fbfaf5;
+    color: #2e332b;
+    box-shadow: 0 10px 35px #2e332b26;
+    pointer-events: auto;
+    animation: ts-toast-in 180ms ease-out;
+}
+
+.ts-toast-error {
+    border-left-color: #a44335;
+}
+
+.ts-toast-symbol {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #e2e8dc;
+    color: #41563b;
+    font-weight: 700;
+}
+
+.ts-toast-error .ts-toast-symbol {
+    background: #f5e0db;
+    color: #913728;
+}
+
+.ts-toast-copy strong {
+    display: block;
+    font-size: 0.92rem;
+}
+
+.ts-toast-copy p {
+    margin: 5px 0 0;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.ts-toast .ts-toast-close {
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #2e332b;
+    font-size: 22px;
+    line-height: 1;
+}
+
+.ts-toast .ts-toast-close:hover {
+    background: #eeece3;
+}
+
+.ts-toast .ts-toast-close:focus-visible {
+    outline: 2px solid #586b4e;
+    outline-offset: 2px;
+}
+
+@keyframes ts-shimmer {
+    to {
+        transform: translateX(100%);
+    }
+}
+
+@keyframes ts-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes ts-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 480px) {
+    .ts-toast-region {
+        right: 12px;
+        bottom: 12px;
+        width: calc(100vw - 24px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ts-skeleton::after,
+    .ts-request-status::before,
+    .ts-toast {
+        animation: none;
+    }
+}
+
+/* Session 160: searchable native selectors. */
+.ts-search-select {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    width: 100%;
+}
+
+.ts-search-select-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.ts-search-select-input input {
+    flex: 1;
+    min-width: 0;
+}
+
+.ts-search-select-input button {
+    flex-shrink: 0;
+}
+
+.ts-search-select select {
+    width: 100%;
+    min-width: 0;
+}
+
+.ts-search-select small {
+    color: #586b4e;
+}
+
+/* Session 161: searchable records and empty states. */
+.ts-data-card {
+    min-width: 0;
+    max-width: 100%;
+    display: grid;
+    gap: 18px;
+}
+
+.ts-data-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.ts-data-heading h2 {
+    margin: 0 0 4px;
+}
+
+.ts-record-count {
+    background: #eeece3;
+    color: #465840;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.ts-data-toolbar {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.ts-data-toolbar label {
+    min-width: 0;
+    display: grid;
+    gap: 5px;
+    font-size: 0.83rem;
+    color: #465840;
+}
+
+.ts-data-toolbar .ts-data-search {
+    flex: 1 1 230px;
+}
+
+.ts-data-toolbar input,
+.ts-data-toolbar select {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    min-height: 40px;
+    border: 1px solid #d5d7cb;
+    border-radius: 8px;
+    background: #fbfaf5;
+    color: #2e332b;
+    padding: 8px 10px;
+}
+
+.ts-table-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+    border: 1px solid #e0dfd4;
+    border-radius: 12px;
+}
+
+.ts-table-scroll:focus-visible {
+    outline: 2px solid #586b4e;
+    outline-offset: 3px;
+}
+
+.ts-data-table {
+    width: 100%;
+    min-width: 480px;
+    border-collapse: collapse;
+    text-align: left;
+    color: #2e332b;
+    font-size: 0.88rem;
+}
+
+.ts-data-table thead {
+    background: #eeece3;
+}
+
+.ts-data-table th,
+.ts-data-table td {
+    padding: 13px 14px;
+    vertical-align: top;
+    text-align: left;
+    border-bottom: 1px solid #e8e6dc;
+    overflow-wrap: anywhere;
+}
+
+.ts-data-table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+.ts-data-table tbody tr:hover {
+    background: #f3f2ea;
+}
+
+.ts-data-table tbody th {
+    font-weight: 600;
+    min-width: 110px;
+}
+
+.ts-data-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    min-width: 100px;
+}
+
+.ts-data-actions button {
+    max-width: 100%;
+    white-space: normal;
+}
+
+.ts-record-status {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    text-transform: capitalize;
+    background: #e9e8e1;
+    color: #474b43;
+}
+
+.ts-record-status-positive {
+    background: #e1e9db;
+    color: #385232;
+}
+
+.ts-record-status-attention {
+    background: #eee3c9;
+    color: #6d5124;
+}
+
+.ts-record-status-negative {
+    background: #f1dcd6;
+    color: #81392e;
+}
+
+.ts-empty-state {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    text-align: center;
+    border: 1px dashed #d0d3c6;
+    border-radius: 12px;
+    padding: 28px 16px;
+    color: #586b4e;
+    background: #f7f6ef;
+}
+
+.ts-empty-state p {
+    max-width: 420px;
+    margin: 0;
+    color: #555a50;
+}
+
+@media (max-width: 600px) {
+    .ts-data-toolbar label {
+        flex: 1 1 130px;
+    }
+
+    .ts-data-toolbar .ts-data-search {
+        flex-basis: 100%;
+    }
+
+    .ts-data-table th,
+    .ts-data-table td {
+        padding: 10px;
+    }
+}
+
+/* Session 162: compact, accessible creation and editing panels. */
+.ts-action-panel {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    overflow: visible;
+}
+
+.ts-action-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    color: #2e332b;
+    cursor: pointer;
+    list-style: none;
+}
+
+.ts-action-summary::-webkit-details-marker {
+    display: none;
+}
+
+.ts-action-summary:hover {
+    background: #eeece3;
+}
+
+.ts-action-summary:focus-visible {
+    outline: 2px solid #586b4e;
+    outline-offset: 3px;
+}
+
+.ts-action-title {
+    font-size: 1rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.ts-action-indicator {
+    display: grid;
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    color: #586b4e;
+    background: #e1e9db;
+    border-radius: 50%;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.ts-action-indicator::before {
+    content: "+";
+}
+
+.ts-action-panel[open] > .ts-action-summary .ts-action-indicator::before {
+    content: "−";
+}
+
+.ts-action-panel[open] > .ts-action-summary {
+    border-bottom: 1px solid #deded4;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.ts-action-content {
+    padding: 18px;
+}
+
+.ts-action-panel:not([open]) > .ts-action-content {
+    display: none;
+}
+
+.ts-action-form {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+}
+
+.ts-action-form fieldset {
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    .ts-action-summary,
+    .ts-action-content {
+        padding: 12px;
+    }
+}

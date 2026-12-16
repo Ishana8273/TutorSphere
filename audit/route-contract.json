@@ -1,0 +1,1304 @@
+{
+    "baseline": "Session 154 archived organization router; Sessions 29\u2013140 auth integration notes, Session 167 frontend baseline. Actual local server not available.",
+    "organizationRoutes": [
+        {
+            "method": "POST",
+            "path": "/",
+            "handler": "createOrganization",
+            "roles": [],
+            "authentication": true,
+            "tenant": false,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/",
+            "handler": "getMyOrganizations",
+            "roles": [],
+            "authentication": true,
+            "tenant": false,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/invitations",
+            "handler": "getMyInvitations",
+            "roles": [],
+            "authentication": true,
+            "tenant": false,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/invitations/:invitationId/accept",
+            "handler": "acceptRoleInvitation",
+            "roles": [],
+            "authentication": true,
+            "tenant": false,
+            "trustedOrigin": true,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId",
+            "handler": "getOrganizationDetails",
+            "roles": [],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/members",
+            "handler": "getOrganizationMembers",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/invitations",
+            "handler": "createRoleInvitation",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": true,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/invitations",
+            "handler": "getOrganizationInvitations",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/invitations/:invitationId/cancel",
+            "handler": "cancelInvitation",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/members/:membershipId/status",
+            "handler": "updateMembershipStatus",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/courses",
+            "handler": "createCourse",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/courses",
+            "handler": "getCourses",
+            "roles": [],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/courses/:courseId",
+            "handler": "getCourseDetails",
+            "roles": [],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/courses/:courseId",
+            "handler": "updateCourse",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/courses/:courseId/status",
+            "handler": "updateCourseStatus",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches",
+            "handler": "createBatch",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches",
+            "handler": "getBatches",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId",
+            "handler": "getBatchDetails",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId",
+            "handler": "updateBatch",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/status",
+            "handler": "updateBatchStatus",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/enrollments",
+            "handler": "createEnrollment",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/enrollments",
+            "handler": "getEnrollments",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/enrollments/:enrollmentId/status",
+            "handler": "updateEnrollmentStatus",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/parent-student-links",
+            "handler": "blockDirectGuardianLink",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": true,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/parent-student-links",
+            "handler": "getParentStudentLinks",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/parent-student-links/:linkId/status",
+            "handler": "revokeGuardianLink",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": true,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children",
+            "handler": "getMyChildren",
+            "roles": [
+                "parent"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/sessions",
+            "handler": "createClassSession",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/sessions",
+            "handler": "getClassSessions",
+            "roles": [
+                "admin",
+                "tutor"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": [
+                "requireAttendanceBatch"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/sessions/:sessionId",
+            "handler": "getClassSessionDetails",
+            "roles": [
+                "admin",
+                "tutor"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": [
+                "requireAttendanceBatch"
+            ]
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/sessions/:sessionId/attendance",
+            "handler": "markAttendance",
+            "roles": [
+                "admin",
+                "tutor"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/sessions/:sessionId/finalize",
+            "handler": "finalizeAttendance",
+            "roles": [
+                "admin",
+                "tutor"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-attendance",
+            "handler": "getMyAttendance",
+            "roles": [
+                "student"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/attendance",
+            "handler": "getChildAttendance",
+            "roles": [
+                "parent"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/assignments",
+            "handler": "createAssignment",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/assignments",
+            "handler": "getAssignments",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/assignments/:assignmentId",
+            "handler": "getAssignmentDetails",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/assignments/:assignmentId",
+            "handler": "updateAssignment",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/assignments/:assignmentId/publish",
+            "handler": "publishAssignment",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-assignments",
+            "handler": "getMyAssignments",
+            "roles": [
+                "student"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-assignments/:assignmentId",
+            "handler": "getMyAssignmentDetails",
+            "roles": [
+                "student"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/my-assignments/:assignmentId/submission",
+            "handler": "createSubmission",
+            "roles": [
+                "student"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/assignments/:assignmentId/submissions",
+            "handler": "getSubmissions",
+            "roles": [
+                "admin",
+                "tutor"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/assignments/:assignmentId/submissions/:submissionId",
+            "handler": "getSubmissionDetails",
+            "roles": [
+                "admin",
+                "tutor"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/assignments/:assignmentId/submissions/:submissionId/grade",
+            "handler": "gradeSubmission",
+            "roles": [
+                "admin",
+                "tutor"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-academic-progress",
+            "handler": "getMyAcademicProgress",
+            "roles": [
+                "student"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/academic-progress",
+            "handler": "getChildAcademicProgress",
+            "roles": [
+                "parent"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/examinations",
+            "handler": "createExamination",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/examinations",
+            "handler": "getExaminations",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/examinations/:examinationId",
+            "handler": "getExaminationDetails",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/examinations/:examinationId",
+            "handler": "updateExamination",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/examinations/:examinationId/schedule",
+            "handler": "scheduleExamination",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/examinations/:examinationId/papers/:paperId/marks",
+            "handler": "getExamPaperMarks",
+            "roles": [
+                "admin",
+                "tutor"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/examinations/:examinationId/papers/:paperId/marks",
+            "handler": "recordExamPaperMarks",
+            "roles": [
+                "admin",
+                "tutor"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/examinations/:examinationId/publish-results",
+            "handler": "publishExamResults",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-examinations",
+            "handler": "getMyExaminations",
+            "roles": [
+                "student"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-examinations/:examinationId/result",
+            "handler": "getMyExamResult",
+            "roles": [
+                "student"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/examinations",
+            "handler": "getChildExaminations",
+            "roles": [
+                "parent"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/examinations/:examinationId/result",
+            "handler": "getChildExamResult",
+            "roles": [
+                "parent"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/fee-structures",
+            "handler": "createFeeStructure",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/fee-structures",
+            "handler": "getFeeStructures",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/fee-structures/:feeStructureId",
+            "handler": "getFeeStructureDetails",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/fee-structures/:feeStructureId",
+            "handler": "updateFeeStructure",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/fee-structures/:feeStructureId/status",
+            "handler": "updateFeeStructureStatus",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/invoices",
+            "handler": "issueInvoice",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/invoices",
+            "handler": "getInvoices",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/invoices/:invoiceId",
+            "handler": "getInvoiceDetails",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/invoices/:invoiceId/terms",
+            "handler": "configureInvoiceTerms",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/invoices/:invoiceId/payments",
+            "handler": "recordPayment",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/invoices/:invoiceId/payments",
+            "handler": "getPayments",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/invoices/:invoiceId/payment-schedule",
+            "handler": "getPaymentSchedule",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/invoices/:invoiceId/payments/:paymentId/receipt",
+            "handler": "getPaymentReceipt",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-finances",
+            "handler": "getMyFinances",
+            "roles": [
+                "student"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-finances/invoices/:invoiceId",
+            "handler": "getMyInvoice",
+            "roles": [
+                "student"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-finances/invoices/:invoiceId/payments/:paymentId/receipt",
+            "handler": "getMyReceipt",
+            "roles": [
+                "student"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/finances",
+            "handler": "getChildFinances",
+            "roles": [
+                "parent"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/finances/invoices/:invoiceId",
+            "handler": "getChildInvoice",
+            "roles": [
+                "parent"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/finances/invoices/:invoiceId/payments/:paymentId/receipt",
+            "handler": "getChildReceipt",
+            "roles": [
+                "parent"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/finance-analytics",
+            "handler": "getFinanceAnalytics",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/institute-profile",
+            "handler": "getInstituteProfile",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/institute-profile",
+            "handler": "updateInstituteProfile",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": true,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-teaching-batches",
+            "handler": "getMyTeachingBatches",
+            "roles": [
+                "tutor"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-teaching-batches/:batchId/assignments",
+            "handler": "getMyTeachingAssignments",
+            "roles": [
+                "tutor"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-teaching-batches/:batchId/examinations",
+            "handler": "getMyTeachingExaminations",
+            "roles": [
+                "tutor"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/guardian-requests",
+            "handler": "listGuardianRequests",
+            "roles": [
+                "parent",
+                "student",
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/guardian-requests",
+            "handler": "createGuardianRequest",
+            "roles": [
+                "parent"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": true,
+            "extraGuards": [
+                "guardianRequestLimit"
+            ]
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/guardian-requests/:requestId/decision",
+            "handler": "decideGuardianRequest",
+            "roles": [
+                "parent",
+                "student",
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": true,
+            "extraGuards": [
+                "guardianRequestLimit"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/teaching-profile",
+            "handler": "getTeachingProfile",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": false,
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/teaching-profile",
+            "handler": "updateTeachingProfile",
+            "roles": [
+                "admin"
+            ],
+            "authentication": true,
+            "tenant": true,
+            "trustedOrigin": true,
+            "extraGuards": []
+        }
+    ],
+    "authRoutes": [
+        {
+            "method": "POST",
+            "path": "/register",
+            "handler": "registerUser",
+            "authentication": false,
+            "tenant": false,
+            "trustedOrigin": false,
+            "roles": [],
+            "extraGuards": [
+                "registrationLimit"
+            ]
+        },
+        {
+            "method": "POST",
+            "path": "/login",
+            "handler": "loginUser",
+            "authentication": false,
+            "tenant": false,
+            "trustedOrigin": true,
+            "roles": [],
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/refresh",
+            "handler": "refreshUserToken",
+            "authentication": false,
+            "tenant": false,
+            "trustedOrigin": true,
+            "roles": [],
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/logout",
+            "handler": "logoutUser",
+            "authentication": false,
+            "tenant": false,
+            "trustedOrigin": true,
+            "roles": [],
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/logout-all",
+            "handler": "logoutAllSessions",
+            "authentication": true,
+            "tenant": false,
+            "trustedOrigin": true,
+            "roles": [],
+            "extraGuards": []
+        },
+        {
+            "method": "GET",
+            "path": "/me",
+            "handler": null,
+            "authentication": true,
+            "tenant": false,
+            "trustedOrigin": false,
+            "roles": [],
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/verify-email",
+            "handler": "verifyEmail",
+            "authentication": false,
+            "tenant": false,
+            "trustedOrigin": true,
+            "roles": [],
+            "extraGuards": [
+                "verificationLimit"
+            ]
+        },
+        {
+            "method": "POST",
+            "path": "/resend-verification",
+            "handler": "resendVerification",
+            "authentication": false,
+            "tenant": false,
+            "trustedOrigin": true,
+            "roles": [],
+            "extraGuards": [
+                "resendLimit"
+            ]
+        },
+        {
+            "method": "POST",
+            "path": "/forgot-password",
+            "handler": "requestPasswordReset",
+            "authentication": false,
+            "tenant": false,
+            "trustedOrigin": true,
+            "roles": [],
+            "extraGuards": [
+                "requestResetLimit"
+            ]
+        },
+        {
+            "method": "POST",
+            "path": "/reset-password",
+            "handler": "resetPassword",
+            "authentication": false,
+            "tenant": false,
+            "trustedOrigin": true,
+            "roles": [],
+            "extraGuards": [
+                "resetPasswordLimit"
+            ]
+        },
+        {
+            "method": "GET",
+            "path": "/profile",
+            "handler": "getMyProfile",
+            "authentication": true,
+            "tenant": false,
+            "trustedOrigin": false,
+            "roles": [],
+            "extraGuards": []
+        },
+        {
+            "method": "PATCH",
+            "path": "/profile/:role",
+            "handler": "updateMyRoleProfile",
+            "authentication": true,
+            "tenant": false,
+            "trustedOrigin": true,
+            "roles": [],
+            "extraGuards": []
+        },
+        {
+            "method": "POST",
+            "path": "/roles",
+            "handler": "addAccountRole",
+            "authentication": true,
+            "tenant": false,
+            "trustedOrigin": true,
+            "roles": [],
+            "extraGuards": [
+                "addAccountRoleLimit"
+            ]
+        }
+    ],
+    "models": [
+        "Assignment",
+        "Batch",
+        "ClassSession",
+        "Course",
+        "Enrollment",
+        "ExamPaperResult",
+        "Examination",
+        "FeeStructure",
+        "GuardianRequest",
+        "Invitation",
+        "Invoice",
+        "Membership",
+        "Organization",
+        "ParentStudentLink",
+        "Payment",
+        "Session",
+        "Submission",
+        "User"
+    ],
+    "controllers": [
+        "academicProgressController",
+        "accountRoleController",
+        "adminFinanceController",
+        "assignmentController",
+        "attendanceController",
+        "attendanceReportController",
+        "authController",
+        "batchController",
+        "classSessionController",
+        "courseController",
+        "emailVerificationController",
+        "enrollmentController",
+        "examMarksController",
+        "examReportController",
+        "examResultController",
+        "examinationController",
+        "feeStructureController",
+        "gradeController",
+        "guardianRequestController",
+        "instituteProfileController",
+        "invitationController",
+        "invoiceController",
+        "organizationController",
+        "parentStudentLinkController",
+        "passwordResetController",
+        "paymentController",
+        "paymentReportController",
+        "profileController",
+        "roleInvitationController",
+        "studentFinanceController",
+        "submissionController",
+        "tutorTeachingController"
+    ],
+    "validators": [
+        "assignmentValidator",
+        "attendanceValidator",
+        "authValidator",
+        "batchValidator",
+        "classSessionValidator",
+        "courseValidator",
+        "enrollmentValidator",
+        "examMarksValidator",
+        "examinationValidator",
+        "feeStructureValidator",
+        "gradeValidator",
+        "invitationValidator",
+        "invoiceValidator",
+        "organizationValidator",
+        "parentStudentLinkValidator",
+        "paymentValidator",
+        "profileInputValidator",
+        "submissionValidator"
+    ],
+    "middleware": [
+        "authMiddleware",
+        "tenantMiddleware",
+        "authorizeOrganizationRoles",
+        "requireTrustedOrigin"
+    ]
+}

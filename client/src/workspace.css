@@ -1,0 +1,880 @@
+/* Linen-inspired application shell; does not alter public/authentication pages. */
+.shell {
+    --forest: #343b31;
+    --paper: #fbf9f3;
+    --line: #dedbd1;
+    --green: #586b4e;
+    --gold: #c9b78e;
+    --muted: #65675e;
+    background: #eeece3;
+    color: #292d27;
+    grid-template-columns: 220px minmax(0, 1fr);
+    font-size: 14px;
+}
+
+.shell .side {
+    background: #2e332b;
+    padding: 20px 14px;
+    gap: 14px;
+}
+
+.shell .side select {
+    background: #40463a;
+    border-color: #687063;
+}
+
+.shell .side nav button[aria-current=page] {
+    background: #f1eee4;
+    color: #292d27;
+    box-shadow: none;
+    font-weight: 650;
+}
+
+.shell .side-link {
+    margin-top: 0;
+}
+
+.shell .side-link:first-of-type {
+    margin-top: auto;
+}
+
+.shell .content {
+    max-width: 1550px;
+    padding: 22px clamp(16px, 2.5vw, 32px);
+}
+
+.shell .top {
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+}
+
+.shell .top h1 {
+    font-size: clamp(24px, 2.4vw, 33px);
+    letter-spacing: -.045em;
+}
+
+.shell .card {
+    background: #fbfaf5;
+    border-color: var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 3px 14px #35382d08;
+}
+
+.shell .card h2 {
+    font-size: 16px;
+    letter-spacing: -.025em;
+}
+
+.shell .primary {
+    background: #353b31;
+    border-color: #353b31;
+    color: #fffdf7;
+}
+
+.shell button:not(.primary) {
+    border-radius: 8px;
+}
+
+.shell .metric {
+    min-height: 105px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+}
+
+.shell .metric strong {
+    color: #343b31;
+    font-size: clamp(24px, 2.6vw, 34px);
+    letter-spacing: -.045em;
+    line-height: 1.15;
+}
+
+.dashboard-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.dashboard-heading h2 {
+    font-size: clamp(23px, 2.5vw, 34px);
+    font-weight: 600;
+    line-height: 1.15;
+}
+
+.dashboard-heading p {
+    color: var(--muted);
+    margin: 5px 0 0;
+}
+
+.dashboard-guide {
+    max-width: 340px;
+    min-width: 0;
+}
+
+.dashboard-guide summary {
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--muted);
+    padding: 8px 0;
+}
+
+.dashboard-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px 14px;
+}
+
+.dashboard-toolbar h2 {
+    flex: 1 1 190px;
+    align-self: center;
+}
+
+.dashboard-toolbar label {
+    flex: 0 1 240px;
+    min-width: 0;
+    margin: 0;
+}
+
+.dashboard-toolbar small {
+    flex: 1 0 100%;
+}
+
+.dashboard-overview .metrics {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+    gap: 12px;
+}
+
+.dashboard-overview .desk-grid {
+    gap: 12px;
+    align-items: stretch;
+}
+
+.dashboard-overview .desk-grid > .card {
+    min-width: 0;
+}
+
+.dashboard-quick-actions .row {
+    justify-content: flex-start;
+}
+
+.dashboard-overview progress {
+    accent-color: #586b4e;
+}
+
+@media (min-width: 1000px) {
+    .shell .side {
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 760px) {
+    .shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .shell .side {
+        position: static;
+        height: auto;
+        overflow: visible;
+        padding: 14px;
+    }
+
+    .shell .content {
+        padding: 14px;
+    }
+
+    .dashboard-overview .desk-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Compact data panels: do not stretch short rows to fill taller adjacent cards. */
+.dashboard-overview .card.stack {
+    align-content: start;
+    gap: 9px;
+}
+
+.dashboard-overview .subject,
+.dashboard-overview .item {
+    margin-top: 0;
+    padding: 10px 0;
+}
+
+.dashboard-overview .card h2 {
+    margin-bottom: 2px;
+}
+
+.dashboard-overview .card p {
+    margin: 3px 0;
+}
+
+.dashboard-overview .card button {
+    justify-self: start;
+}
+
+.dashboard-overview .dashboard-toolbar button {
+    align-self: end;
+}
+
+.dashboard-overview progress {
+    width: 100%;
+    height: 9px;
+    appearance: none;
+    border: 0;
+    background: #e7e4d9;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.dashboard-overview progress::-webkit-progress-bar {
+    background: #e7e4d9;
+}
+
+.dashboard-overview progress::-webkit-progress-value {
+    background: #586b4e;
+    border-radius: 10px;
+}
+
+.dashboard-overview progress::-moz-progress-bar {
+    background: #586b4e;
+    border-radius: 10px;
+}
+
+.attendance-chart {
+    display: grid;
+    grid-template-columns: minmax(100px, 136px) minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 4px 0;
+}
+
+.attendance-ring {
+    position: relative;
+    aspect-ratio: 1;
+}
+
+.attendance-ring svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.ring-caption {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+}
+
+.ring-caption strong {
+    font-size: 27px;
+    line-height: 1;
+}
+
+.ring-caption small {
+    font-size: 11px;
+}
+
+.attendance-legend {
+    display: grid;
+    gap: 9px;
+}
+
+.attendance-legend-row {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) auto 35px;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.attendance-legend-row small {
+    text-align: right;
+}
+
+.legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+@media (max-width: 450px) {
+    .attendance-chart {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .attendance-ring {
+        width: 125px;
+        justify-self: center;
+    }
+}
+
+.dashboard-batch .dashboard-toolbar {
+    justify-content: space-between;
+}
+
+.dashboard-batch .dashboard-toolbar label {
+    flex: 1 1 260px;
+}
+
+.dashboard-batch-info {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+}
+
+.dashboard-batch-info .stack {
+    gap: 6px;
+}
+
+@media (max-width: 650px) {
+    .dashboard-batch-info {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Session 158: a workspace dashboard, rather than a report-style page. */
+.shell {
+    --line: #dedcd2;
+    background: #eeece4;
+    grid-template-columns: 230px minmax(0, 1fr);
+}
+
+.shell .side {
+    gap: 12px;
+    background: #2d332b;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+}
+
+.shell .mobile-menu-toggle {
+    display: none;
+}
+
+.workspace-account {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.workspace-account strong,
+.workspace-account small {
+    display: block;
+}
+
+.account-avatar {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border-radius: 50%;
+    background: #d9ddce;
+    color: #333c2e;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.shell .top {
+    margin-bottom: 15px;
+}
+
+.dashboard-welcome {
+    position: relative;
+    padding: 22px 24px;
+    border-radius: 18px;
+    overflow: visible;
+    color: #f8f6ed;
+    background: #3c4c37;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(145px, 210px);
+    gap: 18px;
+}
+
+.dashboard-welcome.dashboard-admin {
+    background: #35392e;
+}
+
+.dashboard-welcome.dashboard-tutor {
+    background: #46503b;
+}
+
+.dashboard-welcome.dashboard-parent {
+    background: #4d5140;
+}
+
+.dashboard-welcome .eyebrow,
+.dashboard-welcome p,
+.dashboard-welcome small {
+    color: #e0e4d4;
+}
+
+.dashboard-welcome h2 {
+    margin: 8px 0 4px;
+    font-size: clamp(24px, 2.65vw, 36px);
+    letter-spacing: -.04em;
+}
+
+.dashboard-welcome p {
+    max-width: 62ch;
+    font-size: 13px;
+}
+
+.dashboard-welcome-aside {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    border-left: 1px solid #ffffff32;
+    padding-left: 18px;
+}
+
+.dashboard-welcome-aside > small {
+    font-size: 10px;
+    letter-spacing: .12em;
+}
+
+.dashboard-welcome-aside > strong {
+    font-size: 17px;
+    line-height: 1.4;
+}
+
+.dashboard-welcome .dashboard-hero-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+    background: #f5f2e8;
+    color: #2d332b;
+    border-color: #f5f2e8;
+    padding: 8px 13px;
+}
+
+.dashboard-welcome .dashboard-guide summary {
+    color: #f0f0e4;
+}
+
+.dashboard-welcome .dashboard-guide .card {
+    color: #292d27;
+    margin-top: 6px;
+}
+
+.dashboard-welcome .dashboard-guide .card p,
+.dashboard-welcome .dashboard-guide .card small {
+    color: #65675e;
+}
+
+.dashboard-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+    gap: 8px;
+}
+
+.dashboard-shortcuts button {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    background: #fbfaf5;
+    border-color: #d9d7cd;
+    text-align: left;
+    color: #414b39;
+    font-weight: 650;
+    font-size: 12px;
+}
+
+.dashboard-shortcuts button span:last-child {
+    color: #7b806b;
+}
+
+.dashboard-overview .dashboard-toolbar {
+    padding: 12px 15px;
+}
+
+.dashboard-overview .dashboard-toolbar h2 {
+    font-size: 15px;
+}
+
+.dashboard-overview .dashboard-toolbar small {
+    font-size: 11px;
+}
+
+.dashboard-overview .dashboard-stat {
+    padding: 13px 15px;
+    min-height: 110px;
+    justify-content: flex-start;
+    gap: 5px;
+}
+
+.dashboard-stat-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+}
+
+.dashboard-stat-label small {
+    font-size: 12px;
+    font-weight: 600;
+    color: #606555;
+}
+
+.dashboard-stat-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 29px;
+    width: 29px;
+    height: 29px;
+    border-radius: 9px;
+    background: #e8ebdf;
+    color: #56674c;
+}
+
+.dashboard-stat-icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+.dashboard-overview .dashboard-stat strong {
+    font-size: clamp(24px, 2.5vw, 33px);
+    line-height: 1.05;
+}
+
+.dashboard-overview .learner-dashboard-grid,
+.dashboard-overview .staff-dashboard-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+}
+
+.dashboard-overview .card h2 {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.dashboard-overview .attendance-panel,
+.dashboard-overview .learning-panel {
+    min-height: 240px;
+}
+
+.dashboard-overview .deadline-panel .row {
+    align-items: start;
+}
+
+.deadline-chip,
+.score-chip {
+    display: inline-block;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 650;
+    border-radius: 6px;
+    background: #f1e2d8;
+    color: #874c36;
+}
+
+.score-chip {
+    color: #45583e;
+    background: #e4eadc;
+    white-space: nowrap;
+}
+
+.dashboard-feedback .feedback-item {
+    border-top: 1px solid var(--line);
+    padding: 9px 0 4px;
+    min-width: 0;
+}
+
+.dashboard-feedback .feedback-item p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--muted);
+}
+
+.dashboard-skeleton {
+    display: grid;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.skeleton-card {
+    display: grid;
+    gap: 12px;
+    min-height: 105px;
+}
+
+.skeleton-panel {
+    min-height: 185px;
+}
+
+.skeleton-line {
+    width: 100%;
+    height: 10px;
+    border-radius: 7px;
+    background: linear-gradient(100deg, #e7e5db 25%, #f3f1e8 50%, #e7e5db 75%);
+    background-size: 200% 100%;
+    animation: dashboard-shimmer 1.4s infinite linear;
+}
+
+.skeleton-line.short {
+    width: 48%;
+}
+
+.skeleton-line.number {
+    width: 38%;
+    height: 28px;
+}
+
+@keyframes dashboard-shimmer {
+    to { background-position: -200% 0; }
+}
+
+@media (max-width: 980px) {
+    .shell {
+        grid-template-columns: 200px minmax(0, 1fr);
+    }
+
+    .dashboard-welcome {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 18px;
+    }
+
+    .dashboard-welcome-aside {
+        border-left: 0;
+        border-top: 1px solid #ffffff32;
+        padding: 10px 0 0;
+    }
+
+    .dashboard-overview .learner-dashboard-grid,
+    .dashboard-overview .staff-dashboard-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard-overview .attendance-panel,
+    .dashboard-overview .learning-panel {
+        min-height: 0;
+    }
+}
+
+@media (max-width: 760px) {
+    .shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .shell .side {
+        gap: 10px;
+        padding: 12px 15px;
+    }
+
+    .shell .mobile-menu-toggle {
+        display: inline-flex;
+        padding: 7px 12px;
+        background: #454d3e;
+        color: #ffffff;
+        border-color: #687063;
+        font-size: 13px;
+    }
+
+    .shell .side:not(.mobile-open) .workspace-controls {
+        display: none;
+    }
+
+    .shell .side nav {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard-shortcuts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .shell .content {
+        padding: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton-line {
+        animation: none;
+    }
+}
+
+/* Keep the important metrics and work queues within a compact desktop layout. */
+.dashboard-welcome {
+    padding: 17px 21px;
+}
+
+.dashboard-welcome h2 {
+    font-size: clamp(23px, 2.5vw, 32px);
+    margin-top: 5px;
+}
+
+.dashboard-overview .dashboard-batch .dashboard-toolbar {
+    padding: 0;
+    align-items: end;
+    flex-wrap: wrap;
+}
+
+.dashboard-overview .dashboard-batch .dashboard-toolbar label {
+    flex: 1 1 210px;
+}
+
+.dashboard-batch .pager {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 0;
+}
+
+.dashboard-batch .dashboard-toolbar .pager small {
+    flex: 0 0 auto;
+}
+
+.dashboard-batch .dashboard-batch-info {
+    align-items: center;
+    gap: 18px;
+}
+
+.dashboard-batch .dashboard-batch-info .subject {
+    padding-bottom: 0;
+}
+
+.dashboard-overview[data-role="parent"] .deadline-panel {
+    order: -1;
+}
+
+@media (min-width: 1250px) {
+    .dashboard-overview .learner-dashboard-grid,
+    .dashboard-overview .staff-dashboard-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: stretch;
+    }
+
+    .dashboard-overview .attendance-chart {
+        grid-template-columns: minmax(70px, 92px) minmax(0, 1fr);
+        gap: 9px;
+    }
+
+    .dashboard-overview .attendance-legend-row {
+        grid-template-columns: 7px minmax(0, 1fr) auto 30px;
+        font-size: 12px;
+        gap: 5px;
+    }
+
+    .dashboard-overview .attendance-panel,
+    .dashboard-overview .learning-panel {
+        min-height: 0;
+    }
+
+    .dashboard-overview .dashboard-feedback {
+        grid-column: span 2;
+    }
+}
+
+/* Session 167: keyboard access and narrow-screen reflow. */
+.workspace-controls {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.ts-workspace-skip {
+    position: fixed;
+    z-index: 100;
+    top: 8px;
+    left: 8px;
+    padding: 12px 16px;
+    background: #fbfaf5;
+    color: #2e332b;
+    border: 2px solid #586b4e;
+    border-radius: 8px;
+    transform: translateY(-160%);
+}
+
+.ts-workspace-skip:focus {
+    transform: translateY(0);
+}
+
+.shell :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible,
+.public :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid #345c91;
+    outline-offset: 3px;
+}
+
+.shell .side :where(button, a, select, summary):focus-visible,
+.shell .dashboard-welcome :where(button, summary):focus-visible {
+    outline-color: #f5e2a4;
+}
+
+.shell .top h1:focus,
+.public h1:focus {
+    outline: none;
+}
+
+.shell .content,
+.shell .top > *,
+.shell .row > *,
+.shell .dashboard-shortcuts button,
+.shell .workspace-account {
+    min-width: 0;
+}
+
+.shell .content :where(h1, h2, h3, p, small, strong, label, td, th, button) {
+    overflow-wrap: anywhere;
+}
+
+.shell :where(input, select, textarea) {
+    max-width: 100%;
+}
+
+.shell .mobile-menu-toggle {
+    min-height: 44px;
+}
+
+@media (max-width: 760px) {
+    .shell .workspace-controls {
+        flex: initial;
+    }
+
+    .shell .top {
+        flex-wrap: wrap;
+    }
+
+    .shell .top > .row {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        width: 100%;
+    }
+}
+
+@media (max-width: 380px) {
+    .shell .dashboard-shortcuts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

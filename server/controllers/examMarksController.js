@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { withLearnerNames } = require("../utils/learnerNames");
 const { guardAcademicWrite } = require("../utils/academicConflict");
 const Batch = require("../models/Batch");
 const Examination = require("../models/Examination");
@@ -149,7 +150,7 @@ async function manageMarks(req, res, write) {
                         _id: paper._id, subject: paper.subject,
                         startAt: paper.startAt, endAt: paper.endAt, maxMarks: paper.maxMarks,
                     },
-                    records,
+                    records: write ? records : await withLearnerNames(records, organizationId, session),
                 },
             };
         }, { readConcern: { level: "snapshot" } });

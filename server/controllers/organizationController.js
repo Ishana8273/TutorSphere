@@ -155,31 +155,51 @@ const getOrganizationDetails = (req, res) => {
 };
 
 const getOrganizationMembers = async (req, res) => {
-  try {
-    const members = await Membership.find({
-      organizationId: req.tenant.organizationId,
-    })
-      .select("userId roles status createdAt")
-      .sort({ createdAt: 1, _id: 1 })
-      .lean();
+    try {
+        res.set('Cache-Control', 'no-store');
+        const User = require('../models/User');
+        const members = await Membership.find({
+            organizationId: req.tenant.organizationId
+        })
+            .select('userId roles status createdAt')
+            .sort({ createdAt: 1, _id: 1 })
+            .lean();
 
-    return res.status(200).json({
-      success: true,
-      message: "Organization members retrieved successfully.",
-      data: { members },
-    });
-  } catch (error) {
-    console.error(
-      "Organization member listing error:",
-      error.name,
-      error.code || "",
-    );
+        const userIds = members.map(member => member.userId);
+        const users = await User.find({ _id: { $in: userIds } })
+            .select('_id firstName lastName')
+            .lean();
 
-    return res.status(500).json({
-      success: false,
-      message: "Unable to retrieve organization members.",
-    });
-  }
+        const namesByUser = new Map(users.map(user => [
+            String(user._id),
+            user
+        ]));
+
+        const namedMembers = members.map(member => {
+            const user = namesByUser.get(String(member.userId));
+            return {
+                _id: member._id,
+                userId: member.userId,
+                roles: member.roles,
+                status: member.status,
+                createdAt: member.createdAt,
+                firstName: user?.firstName || '',
+                lastName: user?.lastName || ''
+            };
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: 'Organization members retrieved successfully.',
+            data: { members: namedMembers }
+        });
+    } catch (error) {
+        console.error('Organization member listing error:', error.name, error.code || '');
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to retrieve organization members.'
+        });
+    }
 };
 
 const updateMembershipStatus = async (req, res) => {

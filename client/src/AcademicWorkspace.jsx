@@ -5,7 +5,15 @@ import {
     useState
 } from 'react';
 import { DeskActivity } from './DeskActivity';
+import { DashboardSkeleton, TableSkeleton } from './components/ui/Skeleton';
+import { useToast } from './components/ui/toastContext';
+import SearchableSelect from './components/ui/SearchableSelect';
+import DataTable from './components/ui/DataTable';
+import ActionPanel from './components/ui/ActionPanel';
+import AttendanceCalendar from './components/ui/AttendanceCalendar';
+import { attendanceRowsForDay } from './components/ui/attendanceCalendarModel';
 import { workspaceRead, workspaceWrite } from './api';
+import { settleReads } from './readPool.js';
 const enc = encodeURIComponent;
 const pathId = value => enc(value);
 const label = value => String(value ?? '').replaceAll('_', ' ');
@@ -32,7 +40,42 @@ const paise = v => {
 };
 const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const asOptions = (rows, getLabel) => rows.map(r => [r._id, getLabel(r)]);
-const memberName = m => `${m.roles.join(' / ')} · ${m._id}`;
+const memberName = member => {
+    const fullName = [member?.firstName, member?.lastName].filter(Boolean).join(' ').trim();
+    return fullName || `Member ${member?._id || 'unknown'}`;
+};
+const memberOptions = rows => rows.map(member => {
+    const name = memberName(member);
+    const duplicate = rows.some(other => other._id !== member._id && memberName(other) === name);
+    return [member._id, duplicate ? `${name} · ${member._id}` : name];
+});
+const lookupMember = (members, membershipId, fallback = 'Learner') => {
+    const member = members.find(row => row._id === membershipId);
+    if (!member) return `${fallback} ${membershipId}`;
+    const name = memberName(member);
+    return members.some(other => other._id !== member._id && memberName(other) === name)
+        ? `${name} · ${member._id}` : name;
+};
+const learnerDisplayName = (row, members) => {
+    const member = members.find(item => String(item._id) === String(row.studentMembershipId));
+    const name = [member?.firstName, member?.lastName].filter(Boolean).join(' ').trim();
+    return (typeof row.studentName === 'string' ? row.studentName.trim() : '') || name;
+};
+const learnerName = (row, members = [], rows = []) => {
+    const name = learnerDisplayName(row, members);
+    if (!name) return `Learner ${row.studentMembershipId}`;
+    const duplicate = rows.some(other =>
+        String(other.studentMembershipId) !== String(row.studentMembershipId) &&
+        learnerDisplayName(other, members).toLowerCase() === name.toLowerCase()
+    ) || members.some(other =>
+        String(other._id) !== String(row.studentMembershipId) &&
+        [other.firstName, other.lastName].filter(Boolean).join(' ').trim().toLowerCase() === name.toLowerCase()
+    );
+    return duplicate ? `${name} · ${row.studentMembershipId}` : name;
+};
+const batchOptions = rows => asOptions(rows, batch => [
+    batch.name, batch.code, batch.courseName, batch.status
+].filter(Boolean).join(' · '));
 const text = (name, title, value = '', extra = {}) => ({
     name,
     title,
@@ -66,8 +109,19 @@ function Field({
         options,
         type = 'text',
         optional,
+        searchable,
         ...rest
     } = field;
+    if (options && searchable) {
+        return <SearchableSelect
+            name={name}
+            label={title}
+            options={options}
+            defaultValue={value}
+            required={!optional}
+            placeholder={optional ? 'None' : 'Select…'}
+        />;
+    }
     return <label>
         {title}
         {options ? <select
@@ -101,46 +155,92 @@ function Form({
     submit,
     busy,
     button = 'Save',
-    children
+    children,
+    collapsible = false,
+    editing = false
 }) {
-    return <form
-        className="card work-form"
+    const form = <form
+        className={collapsible ? 'work-form ts-action-form' : 'card work-form'}
         onSubmit={e => {
             e.preventDefault();
             const f = e.currentTarget;
             submit(new FormData(f), f);
         }}
     >
-        <h2>{title}</h2>
+        {!collapsible && <h2>{title}</h2>}
         <fieldset disabled={busy}>
             {fields.map(f => <Field key={f.name} field={f} />)}
             {children}
             <button className="primary" type="submit">{button}</button>
         </fieldset>
     </form>;
+
+    if (!collapsible) return form;
+
+    return <ActionPanel title={title} editing={editing}>
+        {form}
+    </ActionPanel>;
 }
 
 function State({
-    busy,
+    pending,
     error,
-    notice
+    initial = false,
+    showProgress = true
 }) {
-    return <>
-        {busy && <p role="status">Working…</p>}
-        {error && <p role="alert" className="error">{error}</p>}
-        {notice && <p role="status" className="success-note">{notice}</p>}
-    </>;
+    return (
+        <>
+            {pending && !error && initial && <TableSkeleton />}
+            {pending && !initial && showProgress && (
+                <p className="ts-request-status" role="status">Working…</p>
+            )}
+            {error && <p role="alert" className="error">{error}</p>}
+        </>
+    );
 }
 
 function Rows({
     title,
     rows,
-    render
+    render,
+    emptyMessage
 }) {
-    return <article className="card">
-        <h2>{title}</h2>
-        {!rows.length ? <p className="empty">No records found.</p> : rows.map(render)}
-    </article>;
+    // Preserve the original row keys, labels and explicit action handlers.
+    // No new reads, writes or permission changes are introduced here.
+    const records = rows.map(row => {
+        const item = render(row);
+        return {
+            id: item.key,
+            title: item.props.title,
+            details: item.props.meta,
+            status: row.submissionStatus ?? row.status ?? '',
+            actions: item.props.children
+        };
+    });
+    const emptyMessages = {
+        'Courses': 'No courses match the current catalogue view.',
+        'Batches': 'No teaching batches match the current catalogue view.',
+        'Membership directory': 'No memberships were returned for this workspace.',
+        'Pending invitations': 'There are no pending invitations in this view.',
+        'Guardian connections': 'No guardian connections have been returned.',
+        'Connection request history': 'There are no connection requests on this page.',
+        'Class sessions': 'No class sessions were returned for the selected month.',
+        'Assignments': 'No assignments were returned for the selected batch and page.',
+        'Published assignments': 'No published assignments were returned for this batch and page.',
+        'My assignments': 'There are no assignments on this page.',
+        'Examination register': 'No examinations were returned for this batch and page.',
+        'Assigned examinations': 'No assigned examinations were returned on this page.',
+        'Learning records': 'No learning records were returned for the selected view.',
+        'Payment receipts': 'No payment receipts were returned on this page.',
+        'Invoice register': 'No invoices were returned on this page.'
+    };
+    return <DataTable
+        key={title}
+        title={title}
+        records={records}
+        emptyMessage={emptyMessage ?? emptyMessages[title]}
+        actionColumn={title === 'Learning records' ? 'Feedback' : 'Actions'}
+    />;
 }
 
 function Row({
@@ -173,9 +273,9 @@ function Pages({
 
 function useDesk(orgId, onExpired) {
     const activity = useContext(DeskActivity);
+    const toast = useToast();
     const [busy, setBusy] = useState(false),
-        [error, setError] = useState(''),
-        [notice, setNotice] = useState('');
+        [error, setError] = useState('');
     const active = useRef(true),
         lock = useRef(false);
     useEffect(() => {
@@ -197,12 +297,17 @@ function useDesk(orgId, onExpired) {
         lock.current = true;
         setBusy(true);
         setError('');
-        setNotice('');
         try {
             await fn();
         } catch (e) {
             if (active.current) {
-                if (e.status === 401) onExpired();else setError(e.message || 'Request failed.');
+                if (e.status === 401) {
+                    onExpired();
+                } else {
+                    const message = e.message || 'Request failed.';
+                    setError(message);
+                    toast.notify(message, 'error');
+                }
             }
         } finally {
             lock.current = false;
@@ -213,22 +318,45 @@ function useDesk(orgId, onExpired) {
     async function write(p, method, body, refresh) {
         await workspaceWrite(orgId, p, method, body);
         if (!active.current) return;
-        setNotice('Saved successfully.');
         try {
             await refresh?.();
+            if (active.current) toast.notify('Saved successfully.');
         } catch (e) {
             if (e.status === 401) throw e;
-            setError('Saved, but refresh failed. Reload before making another change. ' + e.message);
+            if (!active.current) return;
+            const message = 'Saved, but refresh failed. Reload before making another change. ' + (e.message || 'Request failed.');
+            setError(message);
+            toast.notify(message, 'error');
         }
     }
     return {
         busy: busy || Boolean(activity?.busy),
+        pending: busy,
         error,
-        notice,
         run,
         read,
         write
     };
+}
+
+// Start each read once for its scope, after the shared workspace lock is free.
+// The timer is cancelled on unmount and avoids duplicate reads in Strict Mode.
+function useAutoRead(d, task, key = 'initial', enabled = true) {
+    const attempted = useRef(null);
+    useEffect(() => {
+        if (!enabled) {
+            attempted.current = null;
+            return;
+        }
+        if (d.busy || attempted.current === key) return;
+        const timer = setTimeout(() => {
+            d.run(async () => {
+                attempted.current = key;
+                await task();
+            });
+        }, 0);
+        return () => clearTimeout(timer);
+    }, [d, task, key, enabled]);
 }
 
 function Confirm({
@@ -272,7 +400,14 @@ export function CoursesDesk({
         [status, setStatus] = useState('active'),
         [enroll, setEnroll] = useState(null);
     async function load(s = status) {
-        const [c, b, m, a] = await Promise.all([d.read('/courses?status=' + s), d.read('/batches?status=' + s), d.read('/members'), d.read('/courses')]);
+        // The default course endpoint returns active courses; reuse that read.
+        const activeCourses = d.read('/courses');
+        const [c, b, m, a] = await settleReads([
+            s === 'active' ? activeCourses : d.read('/courses?status=' + s),
+            d.read('/batches?status=' + s),
+            d.read('/members'),
+            activeCourses
+        ]);
         setCatalog({
             courses: c.courses,
             batches: b.batches,
@@ -284,11 +419,12 @@ export function CoursesDesk({
         setEditB(null);
         setEnroll(null);
     }
+    useAutoRead(d, () => load());
     const reload = () => load();
     const tutors = catalog?.members.filter(m => m.status === 'active' && m.roles.includes('tutor')) ?? [];
     const students = catalog?.members.filter(m => m.status === 'active' && m.roles.includes('student')) ?? [];
     const batchFields = b => [
-        ...(!b ? [choice('courseId', 'Course', asOptions(catalog.active, c => `${c.name} · ${c.code}`))] : []),
+        ...(!b ? [choice('courseId', 'Course', asOptions(catalog.active, c => `${c.name} · ${c.code}`), '', { searchable: true })] : []),
         ...courseFields(b).slice(0, 2).map((f, i) => ({
             ...f,
             title: i ? 'Batch code' : 'Batch name'
@@ -300,8 +436,14 @@ export function CoursesDesk({
         text('endTime', 'End time (IST)', b?.endTime ?? '10:00', {
             type: 'time'
         }),
-        choice('tutorMembershipId', 'Assigned tutor', asOptions(tutors, memberName), b?.tutorMembershipId ?? '', {
-            optional: true
+        choice('tutorMembershipId', 'Assigned tutor', [
+            ...memberOptions(tutors),
+            ...(b?.tutorMembershipId && !tutors.some(t => t._id === b.tutorMembershipId)
+                ? [[b.tutorMembershipId, `${lookupMember(catalog.members, b.tutorMembershipId, 'Tutor')} · current assignment (not active)`]]
+                : [])
+        ], b?.tutorMembershipId ?? '', {
+            optional: true,
+            searchable: true
         })
     ];
     async function loadEnroll(b) {
@@ -315,10 +457,10 @@ export function CoursesDesk({
         <div className="row">
             <p>Organize courses, class schedules and learner enrollment.</p>
             <button disabled={d.busy} onClick={() => d.run(() => load())}>
-                {catalog ? 'Refresh catalogue' : 'Load course & batch catalogue'}
+                Refresh catalogue
             </button>
         </div>
-        <State {...d} />
+        <State {...d} initial={!catalog} />
         {catalog && <>
             <div className="row">
                 <label>Catalogue status<select
@@ -329,12 +471,14 @@ export function CoursesDesk({
                         <option value="active">Active</option>
                         <option value="archived">Archived</option>
                     </select></label>
-                <small>Member labels use membership IDs because the existing directory does not return names.</small>
+                <small>Search available members by name. Membership references remain visible when names are unavailable or duplicated.</small>
             </div>
             {status === 'active' && <div className="desk-grid">
                 <Form
                     key={editC?._id ?? 'new-course'}
                     title={editC ? 'Edit course' : 'Create course'}
+                    collapsible
+                    editing={!!editC}
                     fields={courseFields(editC)}
                     busy={d.busy}
                     submit={f => d.run(() => d.write(editC ? `/courses/${pathId(editC._id)}` : '/courses', editC ? 'PATCH' : 'POST', courseBody(f), reload))}
@@ -344,6 +488,8 @@ export function CoursesDesk({
                 <Form
                     key={editB?._id ?? 'new-batch'}
                     title={editB ? 'Edit batch' : 'Create batch'}
+                    collapsible
+                    editing={!!editB}
                     fields={batchFields(editB)}
                     busy={d.busy}
                     submit={f => d.run(async () => {
@@ -400,7 +546,7 @@ export function CoursesDesk({
                 render={b => <Row
                     key={b._id}
                     title={b.name}
-                    meta={`${b.code} · ${b.activeEnrollmentCount ?? 0}/${b.capacity} learners · ${(b.days ?? []).join(', ')} ${b.startTime ?? ''}–${b.endTime ?? ''} IST · ID ${b._id}`}
+                    meta={`${b.code} · ${b.activeEnrollmentCount ?? 0}/${b.capacity} learners · ${(b.days ?? []).join(', ')} ${b.startTime ?? ''}–${b.endTime ?? ''} IST`}
                 >
                     {status === 'active' && <button disabled={d.busy} onClick={() => setEditB(b)}>Edit / assign tutor</button>}
                     <button disabled={d.busy} onClick={() => d.run(() => loadEnroll(b))}>Enrollments</button>
@@ -420,7 +566,7 @@ export function CoursesDesk({
                     rows={enroll.rows}
                     render={r => <Row
                         key={r._id}
-                        title={r.studentMembershipId}
+                        title={learnerName(r, catalog.members)}
                         meta={label(r.status)}
                     >
                         <Confirm
@@ -434,8 +580,10 @@ export function CoursesDesk({
                     </Row>}
                 />
                 {status === 'active' && <Form
+                    key={enroll.batch._id}
                     title="Enroll student"
-                    fields={[choice('studentMembershipId', 'Active student', asOptions(students, memberName))]}
+                    collapsible
+                    fields={[choice('studentMembershipId', 'Active student', memberOptions(students), '', { searchable: true })]}
                     busy={d.busy}
                     submit={f => d.run(() => d.write(`/batches/${pathId(enroll.batch._id)}/enrollments`, 'POST', {
                         studentMembershipId: val(f, 'studentMembershipId')
@@ -454,22 +602,26 @@ export function PeopleDesk({
     const d = useDesk(orgId, onExpired);
     const [data, setData] = useState(null);
     async function load() {
-        const m = await d.read('/members'),
-            l = await d.read('/parent-student-links'),
-            i = await d.read('/invitations');
+        const [m, l, i] = await settleReads([
+            d.read('/members'),
+            d.read('/parent-student-links'),
+            d.read('/invitations')
+        ]);
         setData({
             members: m.members,
             links: l.links,
             invites: i.invitations
         });
     }
+    useAutoRead(d, load);
     return <section className="stack">
-        <button disabled={d.busy} onClick={() => d.run(load)}>Load people & connections</button>
-        <State {...d} />
+        <button disabled={d.busy} onClick={() => d.run(load)}>Refresh people & connections</button>
+        <State {...d} initial={!data} />
         {data && <>
             <div className="desk-grid">
                 {['solo', 'institute'].includes(orgType) && <Form
                     title="Invite an account or add a workspace role"
+                    collapsible
                     fields={[
                         text('email', 'Registered email', '', {
                             type: 'email'
@@ -500,8 +652,8 @@ export function PeopleDesk({
                 rows={data.members}
                 render={m => <Row
                     key={m._id}
-                    title={m.roles.join(' / ')}
-                    meta={`${m.status} · ${m._id}`}
+                    title={lookupMember(data.members, m._id)}
+                    meta={`${m.roles.join(' / ')} · ${m.status}`}
                 >
                     {!m.roles.includes('admin') && <Confirm
                         busy={d.busy}
@@ -533,7 +685,7 @@ export function PeopleDesk({
                 render={l => <Row
                     key={l._id}
                     title={l.relationship}
-                    meta={`${l.parentMembershipId} → ${l.studentMembershipId} · ${l.status}`}
+                    meta={`${lookupMember(data.members, l.parentMembershipId, 'Guardian')} → ${lookupMember(data.members, l.studentMembershipId)} · ${l.status}`}
                 >
                     {l.status === 'active' && <Confirm
                         busy={d.busy}
@@ -558,6 +710,7 @@ export function GuardianDesk({ orgId, role, onExpired }) {
         setData(await d.read(`${path}?view=${role}&page=${page}`));
     }
 
+    useAutoRead(d, () => load());
     function decide(request, action) {
         d.run(async () => {
             if (action === 'approve' && !window.confirm(
@@ -578,7 +731,7 @@ export function GuardianDesk({ orgId, role, onExpired }) {
             <h2>Guardian connection requests</h2>
             <p>Requests require student confirmation and independent administrator review before access is granted.</p>
             <button disabled={d.busy} onClick={() => d.run(() => load())}>
-                Load guardian requests
+                Refresh guardian requests
             </button>
             {role === 'student' && data?.myStudentMembershipId && <>
                 <label>Your student membership ID
@@ -587,9 +740,10 @@ export function GuardianDesk({ orgId, role, onExpired }) {
                 <small>Share this ID privately with a verified guardian. Sharing it does not grant access.</small>
             </>}
         </article>
-        <State {...d} />
+        <State {...d} initial={!data} />
         {role === 'parent' && <Form
             title="Request a guardian connection"
+            collapsible
             fields={[
                 text('studentMembershipId', 'Privately shared student membership ID', '', {
                     pattern: '[a-fA-F0-9]{24}',
@@ -637,7 +791,7 @@ export function GuardianDesk({ orgId, role, onExpired }) {
     </section>;
 }
 
-function BatchPicker({ d, admin, onPick }) {
+function BatchPicker({ d, admin, onPick, onMembers }) {
     const [catalog, setCatalog] = useState(null);
     const [selected, setSelected] = useState('');
 
@@ -647,43 +801,47 @@ function BatchPicker({ d, admin, onPick }) {
         onPick('');
 
         if (admin) {
-            const active = await d.read('/batches');
-            const archived = await d.read('/batches?status=archived');
+            const [active, archived, directory] = await settleReads([
+                d.read('/batches'),
+                d.read('/batches?status=archived'),
+                d.read('/members')
+            ]);
+            onMembers(directory.members);
             setCatalog({ batches: [...active.batches, ...archived.batches] });
+            const first = active.batches[0]?._id || '';
+            setSelected(first);
+            onPick(first);
         } else {
-            setCatalog(await d.read(`/my-teaching-batches?page=${page}`));
+            const result = await d.read(`/my-teaching-batches?page=${page}`);
+            setCatalog(result);
+            const first = result.batches[0]?._id || '';
+            setSelected(first);
+            onPick(first);
         }
     }
+
+    useAutoRead(d, () => load());
 
     return (
         <article className="card stack">
             <h2>Choose teaching batch</h2>
             <button disabled={d.busy} onClick={() => d.run(() => load())}>
-                {admin ? 'Load batches' : 'Load my assigned batches'}
+                {admin ? 'Refresh batches' : 'Refresh my assigned batches'}
             </button>
+            {d.pending && !catalog && !d.error && <TableSkeleton rows={2} />}
             {catalog && (
                 <>
-                    <label>
-                        Batch
-                        <select
-                            disabled={d.busy}
-                            value={selected}
-                            aria-label="Batch"
-                            onChange={event => {
-                                setSelected(event.target.value);
-                                onPick(event.target.value);
-                            }}
-                        >
-                            <option value="">Select a batch</option>
-                            {catalog.batches.map(batch => (
-                                <option key={batch._id} value={batch._id}>
-                                    {batch.name} · {batch.code}
-                                    {batch.courseName ? ` · ${batch.courseName}` : ''}
-                                    {batch.status ? ` · ${batch.status}` : ''}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                    <SearchableSelect
+                        label="Batch"
+                        disabled={d.busy}
+                        value={selected}
+                        options={batchOptions(catalog.batches)}
+                        placeholder="Select a batch"
+                        onChange={next => {
+                            setSelected(next);
+                            onPick(next);
+                        }}
+                    />
                     {!catalog.batches.length && (
                         <p className="empty">No batches on this page.</p>
                     )}
@@ -705,35 +863,48 @@ function AttendanceDesk({
     orgId,
     onExpired,
     batch,
-    admin
+    admin,
+    members
 }) {
     const d = useDesk(orgId, onExpired),
         base = `/batches/${pathId(batch)}/sessions`;
     const [month, setMonth] = useState(istMonth),
         [rows, setRows] = useState(null),
-        [session, setSession] = useState(null);
+        [session, setSession] = useState(null),
+        [selectedDay, setSelectedDay] = useState('');
     async function load(m = month) {
+        // Clear the old month before requesting new authorized records.
+        if (m !== month) setSelectedDay('');
+        setMonth(m);
+        setRows(null);
+        setSession(null);
         const r = await d.read(`${base}?month=${enc(m)}`);
         setRows(r.sessions);
-        setSession(null);
     }
     async function open(id) {
+        setSession(null);
         setSession((await d.read(`${base}/${pathId(id)}`)).classSession);
     }
-    return <section className="stack"><State {...d} /><Form
-            title="Monthly attendance sessions"
-            fields={[text('month', 'Month (IST)', month, {
-                type: 'month'
-            })]}
+    useAutoRead(d, () => load());
+    return <section className="stack">
+        <State {...d} initial={!rows} />
+        <AttendanceCalendar
+            month={month}
+            records={rows}
+            mode="teaching"
+            selectedDay={selectedDay}
+            onSelectDay={day => {
+                if (day !== selectedDay) setSession(null);
+                setSelectedDay(day);
+            }}
+            onMonthChange={m => d.run(() => load(m))}
+            onRefresh={() => d.run(() => load())}
             busy={d.busy}
-            button="Load sessions"
-            submit={f => d.run(async () => {
-                const m = val(f, 'month');
-                setMonth(m);
-                await load(m);
-            })}
-        />{admin && <Form
+            error={d.error}
+        />
+        {admin && <Form
             title="Create scheduled class session"
+            collapsible
             fields={[text('date', 'Session date (IST)', '', {
                 type: 'date'
             })]}
@@ -744,7 +915,8 @@ function AttendanceDesk({
             }, () => load()))}
         />} {rows && <Rows
             title="Class sessions"
-            rows={rows}
+            rows={attendanceRowsForDay(rows, selectedDay)}
+            emptyMessage={selectedDay ? `No class sessions returned for ${selectedDay}.` : undefined}
             render={r => <Row
                 key={r._id}
                 title={r.date}
@@ -755,7 +927,7 @@ function AttendanceDesk({
         />} {session && <Form
             key={`${session._id}-${session.updatedAt}`}
             title={`${session.date} · ${session.status}`}
-            fields={session.roster.map(r => choice(r.studentMembershipId, `Learner ${r.studentMembershipId}`, [
+            fields={session.roster.map(r => choice(r.studentMembershipId, learnerName(r, members, session.roster), [
                 ['unmarked', 'Unmarked'],
                 ['present', 'Present'],
                 ['absent', 'Absent'],
@@ -802,7 +974,8 @@ const assignmentFields = a => [
 function ReviewDesk({
     orgId,
     onExpired,
-    base
+    base,
+    members
 }) {
     const d = useDesk(orgId, onExpired);
     const [list, setList] = useState(null),
@@ -815,16 +988,17 @@ function ReviewDesk({
         setDetail(null);
         setDetail(await d.read(`${base}/submissions/${pathId(id)}`));
     }
+    useAutoRead(d, () => load());
     return <section className="stack">
-        <button disabled={d.busy} onClick={() => d.run(() => load())}>Load learner submissions</button>
-        <State {...d} />
+        <button disabled={d.busy} onClick={() => d.run(() => load())}>Refresh learner submissions</button>
+        <State {...d} initial={!list} />
         {list && <>
             <Rows
                 title={list.assignment.title}
                 rows={list.submissions}
                 render={s => <Row
                     key={s._id}
-                    title={s.studentMembershipId}
+                    title={learnerName(s, members, list.submissions)}
                     meta={s.status}
                 >
                     <button disabled={d.busy} onClick={() => d.run(() => open(s._id))}>Read submission</button>
@@ -839,6 +1013,7 @@ function ReviewDesk({
         </>}
         {detail && <article className="card">
             <h2>Student answer</h2>
+            <p>{learnerName(detail.submission, members, list?.submissions || [])}</p>
             <p className="preserve">{detail.submission.answer}</p>
             {detail.submission.status === 'evaluated' ? <p>{detail.submission.marks}/{detail.assignment.maxMarks} · {detail.submission.feedback}</p> : <Form
                 key={detail.submission._id}
@@ -869,7 +1044,8 @@ function AssignmentDesk({
     orgId,
     onExpired,
     batch,
-    admin
+    admin,
+    members
 }) {
     const d = useDesk(orgId, onExpired),
         base = `/batches/${pathId(batch)}/assignments`;
@@ -889,11 +1065,14 @@ function AssignmentDesk({
         setDetail((await d.read(`${base}/${pathId(id)}`)).assignment);
         setReview('');
     }
-    return <section className="stack"><State {...d} />{admin ? <>
-            <button disabled={d.busy} onClick={() => d.run(() => load())}>Load assignments</button>
+    useAutoRead(d, () => load());
+    return <section className="stack"><State {...d} initial={!list} />{admin ? <>
+            <button disabled={d.busy} onClick={() => d.run(() => load())}>Refresh assignments</button>
             <Form
                 key={detail?._id ?? 'new'}
                 title={detail ? 'Edit draft assignment' : 'Create assignment'}
+                collapsible
+                editing={!!detail}
                 fields={assignmentFields(detail)}
                 busy={d.busy}
                 submit={f => d.run(() => d.write(detail ? `${base}/${pathId(detail._id)}` : base, detail ? 'PATCH' : 'POST', {
@@ -914,7 +1093,6 @@ function AssignmentDesk({
                         title={a.title}
                         meta={`${a.status} · maximum ${a.maxMarks}`}
                     >
-                        <small>ID {a._id}</small>
                         {a.status === 'draft' ? <>
                             <button disabled={d.busy} onClick={() => d.run(() => open(a._id))}>Edit</button>
                             <Confirm
@@ -966,6 +1144,7 @@ function AssignmentDesk({
             orgId={orgId}
             onExpired={onExpired}
             base={`${base}/${pathId(review)}`}
+            members={members}
         />}</section>;
 }
 
@@ -978,6 +1157,8 @@ function ExamForm({
     const [count, setCount] = useState(exam?.papers.length ?? 1);
     return <Form
         title={exam ? 'Edit draft examination' : 'Create examination'}
+        collapsible
+        editing={!!exam}
         fields={[text('title', 'Examination title', exam?.title, {
             minLength: 3,
             maxLength: 120
@@ -1019,7 +1200,8 @@ function ExamForm({
 function PaperDesk({
     orgId,
     onExpired,
-    base
+    base,
+    members
 }) {
     const d = useDesk(orgId, onExpired);
     const [data, setData] = useState(null);
@@ -1028,9 +1210,10 @@ function PaperDesk({
         setData(await d.read(base));
         setVersion(n => n + 1);
     }
+    useAutoRead(d, load);
     return <section className="stack">
-        <button disabled={d.busy} onClick={() => d.run(load)}>Load subject marks</button>
-        <State {...d} />
+        <button disabled={d.busy} onClick={() => d.run(load)}>Refresh subject marks</button>
+        <State {...d} initial={!data} />
         {data && <Form
             key={version}
             title={`${data.paper.subject} · out of ${data.paper.maxMarks}`}
@@ -1062,7 +1245,7 @@ function PaperDesk({
             <small>Zero is a valid score. Absent is not zero. Only changed rows are saved.</small>
             <small>Linked children require independent marking. Published results cannot be edited.</small>
             {data.records.map((r, i) => <div className="paper-fields" key={r.studentMembershipId}>
-                <strong>{r.studentMembershipId}</strong>
+                <strong>{learnerName(r, members, data.records)}</strong>
                 <div className="two">
                     <Field
                         field={choice(`status${i}`, 'Attendance', [['unmarked', 'Unmarked'], ['present', 'Present'], ['absent', 'Absent']], r.status)}
@@ -1086,7 +1269,8 @@ function ExamDesk({
     orgId,
     onExpired,
     batch,
-    admin
+    admin,
+    members
 }) {
     const d = useDesk(orgId, onExpired),
         base = `/batches/${pathId(batch)}/examinations`;
@@ -1106,7 +1290,8 @@ function ExamDesk({
         setDetail((await d.read(`${base}/${pathId(id)}`)).examination);
         setPaper('');
     }
-    return <section className="stack"><State {...d} />{admin ? <><button disabled={d.busy} onClick={() => d.run(() => load())}>Load examinations</button>{(!detail || detail.status === 'draft') && <ExamForm
+    useAutoRead(d, () => load());
+    return <section className="stack"><State {...d} initial={!list} />{admin ? <><button disabled={d.busy} onClick={() => d.run(() => load())}>Refresh examinations</button>{(!detail || detail.status === 'draft') && <ExamForm
                 key={detail?._id ?? 'new'}
                 exam={detail}
                 busy={d.busy}
@@ -1129,7 +1314,7 @@ function ExamDesk({
                     render={e => <Row
                         key={e._id}
                         title={e.title}
-                        meta={`${label(e.status)} · ${e._id}`}
+                        meta={label(e.status)}
                     >
                         <button disabled={d.busy} onClick={() => d.run(() => open(e._id))}>Open examination</button>
                     </Row>}
@@ -1148,7 +1333,7 @@ function ExamDesk({
                 {detail.papers.map(p => <Row
                     key={p._id}
                     title={p.subject}
-                    meta={`Maximum ${p.maxMarks} · paper ID ${p._id}`}
+                    meta={`Maximum ${p.maxMarks} marks`}
                 >
                     {detail.status !== 'draft' && <button
                         disabled={d.busy}
@@ -1205,6 +1390,7 @@ function ExamDesk({
             orgId={orgId}
             onExpired={onExpired}
             base={paper}
+            members={members}
         />}</section>;
 }
 
@@ -1215,20 +1401,23 @@ export function TeachingDesk({
     screen
 }) {
     const d = useDesk(orgId, onExpired),
-        [batch, setBatch] = useState('');
+        [batch, setBatch] = useState(''),
+        [members, setMembers] = useState([]);
     const admin = role === 'admin',
         props = {
             orgId,
             onExpired,
             batch,
-            admin
+            admin,
+            members
         };
     return <section className="stack">
-        <State {...d} />
+        <State {...d} showProgress={false} />
         <BatchPicker
             d={d}
             admin={admin}
             onPick={setBatch}
+            onMembers={setMembers}
         />
         {batch && <div key={batch + screen}>
             {screen === 'attendance-admin' ? <AttendanceDesk {...props} /> : screen === 'assignments-admin' ? <AssignmentDesk {...props} /> : screen === 'exams-admin' ? <ExamDesk {...props} /> : <FeesDesk {...props} />}
@@ -1300,9 +1489,11 @@ function InvoiceDetail({
     const pendingKey = `tutorsphere:pending-payment:${orgId}:${base}`;
     async function load(p = 1) {
         if (admin) {
-            const i = await d.read(base),
-                s = await d.read(`${base}/payment-schedule`),
-                h = await d.read(`${base}/payments?page=${p}`);
+            const [i, s, h] = await settleReads([
+                d.read(base),
+                d.read(`${base}/payment-schedule`),
+                d.read(`${base}/payments?page=${p}`)
+            ]);
             setData({
                 invoice: i.invoice,
                 schedule: s.schedule,
@@ -1321,10 +1512,11 @@ function InvoiceDetail({
         }
         setReceipt(null);
     }
+    useAutoRead(d, () => load());
     const v = data?.invoice;
     return <section className="stack">
-        <button disabled={d.busy} onClick={() => d.run(() => load())}>Load invoice & receipts</button>
-        <State {...d} />
+        <button disabled={d.busy} onClick={() => d.run(() => load())}>Refresh invoice & receipts</button>
+        <State {...d} initial={!data} />
         {v && <>
             <article className="card">
                 <h2>{v.feeName}</h2>
@@ -1391,6 +1583,7 @@ function InvoiceDetail({
             </>}
             {admin && v.balancePaise > 0 && <Form
                 title="Record a received payment"
+                collapsible
                 fields={[
                     text('amount', 'Amount received (₹)', '', {
                         inputMode: 'decimal'
@@ -1476,7 +1669,8 @@ function InvoiceDetail({
 function FeesDesk({
     orgId,
     onExpired,
-    batch
+    batch,
+    members
 }) {
     const d = useDesk(orgId, onExpired),
         base = `/batches/${pathId(batch)}`;
@@ -1499,13 +1693,16 @@ function FeesDesk({
         await loadInvoices();
         setStudents((await d.read(`${base}/enrollments`)).enrollments.filter(e => e.status === 'active'));
     }
+    useAutoRead(d, setup);
     return <section className="stack">
-        <button disabled={d.busy} onClick={() => d.run(setup)}>Load fee structures and invoices</button>
-        <State {...d} />
+        <button disabled={d.busy} onClick={() => d.run(setup)}>Refresh fee structures and invoices</button>
+        <State {...d} initial={!templates} />
         {templates && <>
             <Form
                 key={edit?._id ?? 'new'}
                 title={edit ? 'Edit fee structure' : 'Create fee structure'}
+                collapsible
+                editing={!!edit}
                 fields={[
                     text('name', 'Fee name', edit?.name, {
                         minLength: 3,
@@ -1562,9 +1759,10 @@ function FeesDesk({
             />
             <Form
                 title="Issue invoice"
+                collapsible
                 fields={[
-                    choice('feeStructureId', 'Active template (current page)', asOptions(templates.feeStructures.filter(t => t.status === 'active'), t => `${t.name} · ${t.frequency}`)),
-                    choice('studentMembershipId', 'Enrolled student', students.map(e => [e.studentMembershipId, e.studentMembershipId])),
+                    choice('feeStructureId', 'Active template (current page)', asOptions(templates.feeStructures.filter(t => t.status === 'active'), t => `${t.name} · ${t.frequency}`), '', { searchable: true }),
+                    choice('studentMembershipId', 'Enrolled student', students.map(e => [e.studentMembershipId, learnerName(e, members)]), '', { searchable: true }),
                     text('billingPeriod', 'Billing month (monthly only)', '', {
                         type: 'month',
                         optional: true
@@ -1596,7 +1794,7 @@ function FeesDesk({
                 render={v => <Row
                     key={v._id}
                     title={v.feeName}
-                    meta={`${v.studentMembershipId} · ${label(v.status)} · ${fmt(v.balancePaise)} outstanding`}
+                    meta={`${learnerName(v, members)} · ${label(v.status)} · ${fmt(v.balancePaise)} outstanding`}
                 >
                     <button disabled={d.busy} onClick={() => setInvoice(v._id)}>Open invoice</button>
                 </Row>}
@@ -1629,21 +1827,38 @@ export function LearnerDesk({
         prefix = role === 'parent' ? `/my-children/${pathId(child)}/` : '/my-';
     const [data, setData] = useState(null),
         [detail, setDetail] = useState(null),
-        [month, setMonth] = useState(istMonth);
+        [month, setMonth] = useState(istMonth),
+        [selectedDay, setSelectedDay] = useState('');
     const base = prefix + screen;
     async function load(p = 1, m = month) {
         setDetail(null);
+        if (screen === 'attendance') {
+            if (m !== month) setSelectedDay('');
+            setMonth(m);
+            setData(null);
+        }
         setData(await d.read(`${base}?${screen === 'assignments' ? `page=${p}` : `month=${enc(m)}${screen === 'academic-progress' ? `&page=${p}` : ''}`}`));
     }
     async function open(id) {
         setDetail(null);
         setDetail(await d.read(`${base}/${pathId(id)}`));
     }
+    useAutoRead(d, () => load(), 'initial', role !== 'parent' || Boolean(child));
     if (role === 'parent' && !child) return null;
     return <section className="stack">
-        <State {...d} />
-        {screen === 'assignments' ? <button disabled={d.busy} onClick={() => d.run(() => load())}>Load my assignments</button> : <Form
-            title={screen === 'attendance' ? 'Attendance history' : 'Academic progress'}
+        <State {...d} initial={!data} />
+        {screen === 'attendance' ? <AttendanceCalendar
+            month={month}
+            records={data?.report?.records ?? null}
+            mode="learner"
+            selectedDay={selectedDay}
+            onSelectDay={setSelectedDay}
+            onMonthChange={m => d.run(() => load(1, m))}
+            onRefresh={() => d.run(() => load())}
+            busy={d.busy}
+            error={d.error}
+        /> : screen === 'assignments' ? <button disabled={d.busy} onClick={() => d.run(() => load())}>Refresh my assignments</button> : <Form
+            title="Academic progress"
             fields={[text('month', 'Month (IST)', month, {
                 type: 'month'
             })]}
@@ -1703,6 +1918,7 @@ export function LearnerDesk({
             />}
         </article>}
         {data?.report && <>
+            {screen === 'attendance' && <h2>Monthly attendance summary</h2>}
             <div className="metrics">
                 {Object.entries(data.report.summary).map(([k, v]) => <article className="card metric" key={k}>
                     <small>
@@ -1716,7 +1932,12 @@ export function LearnerDesk({
             </div>
             <Rows
                 title="Learning records"
-                rows={data.report.records}
+                rows={screen === 'attendance'
+                    ? attendanceRowsForDay(data.report.records, selectedDay)
+                    : data.report.records}
+                emptyMessage={screen === 'attendance' && selectedDay
+                    ? `No finalized attendance records returned for ${selectedDay}.`
+                    : undefined}
                 render={r => <Row
                     key={r.assignmentId ?? r.sessionId}
                     title={r.title ?? `${r.date} · ${r.startTime}–${r.endTime}`}
@@ -1768,11 +1989,53 @@ export function LearnerInvoices({
 
 // The overview is read-only and reuses the same tenant-scoped APIs as the desks.
 function OverviewMetric({ title, value, note }) {
+    const titleKey = title.toLowerCase();
+    const icon = titleKey.includes('attendance') || titleKey.includes('sessions')
+        ? 'calendar'
+        : titleKey.includes('marks') || titleKey.includes('assignments') || titleKey.includes('courses')
+            ? 'book'
+            : 'people';
+    const paths = {
+        calendar: 'M5 5h14v15H5z M8 3v4 M16 3v4 M5 10h14 M9 15l2 2 4-4',
+        book: 'M5 4h14v16H5z M9 8h6 M9 12h6 M9 16h4',
+        people: 'M4 20v-2c0-4 4-5 8-5s8 1 8 5v2 M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z'
+    };
     return (
-        <article className="card metric">
-            <small>{title}</small>
+        <article className="card metric dashboard-stat">
+            <div className="dashboard-stat-label">
+                <small>{title}</small>
+                <span className="dashboard-stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d={paths[icon]} />
+                    </svg>
+                </span>
+            </div>
             <strong>{value ?? '—'}</strong>
             {note && <small>{note}</small>}
+        </article>
+    );
+}
+
+
+function RecentFeedback({ records, hasMore, busy, navigate }) {
+    const feedback = records.filter(record => record.submissionStatus === 'evaluated')
+        .sort((left, right) => new Date(right.evaluatedAt || right.dueAt) - new Date(left.evaluatedAt || left.dueAt));
+    return (
+        <article className="card stack dashboard-feedback">
+            <h2>Recent feedback</h2>
+            <small>Evaluated assignments in the loaded report page.</small>
+            {feedback.slice(0, 3).map(record => (
+                <div className="feedback-item" key={record.assignmentId}>
+                    <div className="row">
+                        <strong>{record.title}</strong>
+                        {Number.isFinite(record.marks) && <span className="score-chip">{record.marks} / {record.maxMarks}</span>}
+                    </div>
+                    <p>{record.feedback || 'No written feedback was recorded.'}</p>
+                </div>
+            ))}
+            {!feedback.length && <p className="empty">No evaluated assignments on this report page.</p>}
+            {(hasMore || feedback.length > 3) && <small>More feedback may be available in Learning progress.</small>}
+            <button disabled={busy} onClick={() => navigate('academic-progress')}>View all progress</button>
         </article>
     );
 }
@@ -1787,6 +2050,64 @@ function OverviewBar({ title, percent, note }) {
             </div>
             {available && <progress max={100} value={percent} aria-label={title} />}
             <small>{note}</small>
+        </div>
+    );
+}
+
+// Show the actual session distribution, separately from the attendance-rate formula.
+function AttendanceBreakdown({ summary }) {
+    const categories = [
+        ['Present', summary.present, '#586b4e'],
+        ['Late', summary.late, '#c2a66c'],
+        ['Absent', summary.absent, '#b86f60'],
+        ['Excused', summary.excused, '#abaea4']
+    ];
+    const total = summary.totalSessions;
+    const circumference = 2 * Math.PI * 44;
+    const segments = categories.map(([title, count, color], index) => ({
+        title,
+        count,
+        color,
+        length: total > 0 ? count / total * circumference : 0,
+        offset: total > 0 ? categories.slice(0, index).reduce(
+            (sum, row) => sum + row[1], 0
+        ) / total * circumference : 0
+    }));
+    return (
+        <div className="attendance-chart">
+            <div className="attendance-ring">
+                <svg viewBox="0 0 112 112" aria-hidden="true">
+                    <circle cx="56" cy="56" r="44" fill="none" stroke="#e6e3d9" strokeWidth="11" />
+                    {segments.filter(segment => segment.length > 0).map(segment => (
+                        <circle
+                            key={segment.title}
+                            cx="56"
+                            cy="56"
+                            r="44"
+                            fill="none"
+                            stroke={segment.color}
+                            strokeWidth="11"
+                            strokeDasharray={`${segment.length} ${circumference}`}
+                            strokeDashoffset={-segment.offset}
+                            transform="rotate(-90 56 56)"
+                        />
+                    ))}
+                </svg>
+                <div className="ring-caption">
+                    <strong>{total}</strong>
+                    <small>Sessions</small>
+                </div>
+            </div>
+            <div className="attendance-legend">
+                {segments.map(segment => (
+                    <div className="attendance-legend-row" key={segment.title}>
+                        <span className="legend-dot" style={{ backgroundColor: segment.color }} />
+                        <span>{segment.title}</span>
+                        <strong>{segment.count}</strong>
+                        <small>{total > 0 ? `${Math.round(segment.count / total * 100)}%` : '—'}</small>
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
@@ -1839,11 +2160,14 @@ function LearnerOverview({ d, role, child, busy, navigate }) {
     async function load() {
         setSnapshot(null);
         const prefix = role === 'parent' ? `/my-children/${enc(child)}/` : '/my-';
-        const attendance = await d.read(`${prefix}attendance?month=${enc(month)}`);
-        const progress = await d.read(`${prefix}academic-progress?month=${enc(month)}&page=1`);
-        const exams = await d.read(`${prefix}examinations?status=scheduled&page=1`);
+        const [attendance, progress, exams] = await settleReads([
+            d.read(`${prefix}attendance?month=${enc(month)}`),
+            d.read(`${prefix}academic-progress?month=${enc(month)}&page=1`),
+            d.read(`${prefix}examinations?status=scheduled&page=1`)
+        ]);
         setSnapshot({ attendance: attendance.report, progress: progress.report, exams, loadedAt: Date.now() });
     }
+    useAutoRead(d, load, `month:${month}`, Boolean(month) && (role !== 'parent' || Boolean(child)));
     if (role === 'parent' && !child) {
         return <p className="empty">Select an authorized linked child above to view their academic overview.</p>;
     }
@@ -1854,7 +2178,7 @@ function LearnerOverview({ d, role, child, busy, navigate }) {
         .sort((left, right) => new Date(left.dueAt) - new Date(right.dueAt));
     return (
         <section className="stack">
-            <article className="card stack">
+            <article className="card dashboard-toolbar">
                 <h2>Monthly learning overview</h2>
                 <label>
                     Report month (IST)
@@ -1869,10 +2193,11 @@ function LearnerOverview({ d, role, child, busy, navigate }) {
                     />
                 </label>
                 <button className="primary" disabled={disabled || !month} onClick={() => d.run(load)}>
-                    {snapshot ? 'Refresh academic snapshot' : 'Load academic snapshot'}
+                    Refresh academic snapshot
                 </button>
                 <small>Attendance uses finalized sessions; assignment totals use deadlines within the selected month. Examinations are a separate upcoming preview.</small>
             </article>
+            {!snapshot && !d.error && disabled && <DashboardSkeleton />}
             {snapshot && (
                 <>
                     <small>Loaded {overviewDate(snapshot.loadedAt)} IST · {month} reports</small>
@@ -1882,29 +2207,25 @@ function LearnerOverview({ d, role, child, busy, navigate }) {
                         <OverviewMetric title="Evaluated marks" value={s.evaluatedMaxMarks > 0 ? `${s.marksObtained} / ${s.evaluatedMaxMarks}` : null} note="Evaluated assignments only" />
                         <OverviewMetric title="Overdue assignments" value={s.overdue} note="Outstanding this report month" />
                     </div>
-                    <div className="desk-grid">
-                        <article className="card stack">
+                    <div className="desk-grid learner-dashboard-grid">
+                        <article className="card stack attendance-panel">
                             <h2>Attendance breakdown</h2>
-                            {['present', 'late', 'absent', 'excused'].map(status => (
-                                <OverviewBar
-                                    key={status}
-                                    title={status[0].toUpperCase() + status.slice(1)}
-                                    percent={a.totalSessions > 0 ? Math.round(a[status] * 100 / a.totalSessions) : null}
-                                    note={`${a[status]} of ${a.totalSessions} finalized sessions`}
-                                />
-                            ))}
+                            <AttendanceBreakdown summary={a} />
                             <small>Attendance rate includes present and late; excused sessions are excluded from the rate denominator.</small>
                             <button disabled={disabled} onClick={() => navigate('attendance')}>Open attendance</button>
                         </article>
-                        <article className="card stack">
+                        <article className="card stack learning-panel">
                             <h2>Learning indicators</h2>
                             <OverviewBar title="Assignment completion" percent={s.completionPercentage} note={`${s.completed} of ${s.totalAssignments} assignments completed`} />
                             <OverviewBar title="Evaluated performance" percent={s.performancePercentage} note={`${s.evaluated} evaluated assignments`} />
                             <p>{s.overdue > 0 ? 'Prioritize outstanding work and discuss any difficulties with your tutor.' : s.totalAssignments > 0 ? 'Review your next deadlines and use feedback to guide your learning.' : 'No assignments in this report month. Select another month or ask your tutor about upcoming learning tasks.'}</p>
                             <button disabled={disabled} onClick={() => navigate('academic-progress')}>Open learning progress</button>
                         </article>
-                        <article className="card stack">
-                            <h2>Outstanding assignment deadlines</h2>
+                        <article className="card stack deadline-panel">
+                            <div className="row">
+                                <h2>Outstanding assignment deadlines</h2>
+                                {s.overdue > 0 && <span className="deadline-chip">{s.overdue} overdue this month</span>}
+                            </div>
                             <small>Selected month · first report page · up to six records.</small>
                             {pending.slice(0, 6).map(record => (
                                 <Row key={record.assignmentId} title={record.title} meta={`${overviewDate(record.dueAt)} IST · ${record.overdue ? 'Overdue' : 'Not submitted'}`} />
@@ -1916,6 +2237,12 @@ function LearnerOverview({ d, role, child, busy, navigate }) {
                             </button>
                         </article>
                         <ExamPreview exams={snapshot.exams} loadedAt={snapshot.loadedAt} busy={disabled} onOpen={() => navigate('examinations')} />
+                        <RecentFeedback
+                            records={snapshot.progress.records ?? []}
+                            hasMore={snapshot.progress.hasMore}
+                            busy={disabled}
+                            navigate={navigate}
+                        />
                     </div>
                 </>
             )}
@@ -1928,30 +2255,41 @@ function StaffOverview({ d, role, busy, navigate }) {
     const [batch, setBatch] = useState('');
     const [month, setMonth] = useState(istMonth);
     const [detail, setDetail] = useState(null);
+    const [catalogRevision, setCatalogRevision] = useState(0);
     const disabled = busy || d.busy;
     const admin = role === 'admin';
     async function load(page = 1) {
         setCatalog(null);
+        setCatalogRevision(value => value + 1);
         setBatch('');
         setDetail(null);
         if (admin) {
-            const courses = await d.read('/courses');
-            const batches = await d.read('/batches');
-            const members = await d.read('/members');
+            const [courses, batches, members] = await settleReads([
+                d.read('/courses'),
+                d.read('/batches'),
+                d.read('/members')
+            ]);
             setCatalog({ ...batches, courses: courses.courses, members: members.members });
+            setBatch(batches.batches[0]?._id || '');
         } else {
-            setCatalog(await d.read(`/my-teaching-batches?page=${page}`));
+            const result = await d.read(`/my-teaching-batches?page=${page}`);
+            setCatalog(result);
+            setBatch(result.batches[0]?._id || '');
         }
     }
     async function loadDetail() {
         setDetail(null);
         const base = `/batches/${enc(batch)}`;
         const teaching = `/my-teaching-batches/${enc(batch)}`;
-        const sessions = await d.read(`${base}/sessions?month=${enc(month)}`);
-        const assignments = await d.read(admin ? `${base}/assignments?status=published&page=1` : `${teaching}/assignments?page=1`);
-        const exams = await d.read(admin ? `${base}/examinations?status=scheduled&page=1` : `${teaching}/examinations?page=1`);
+        const [sessions, assignments, exams] = await settleReads([
+            d.read(`${base}/sessions?month=${enc(month)}`),
+            d.read(admin ? `${base}/assignments?status=published&page=1` : `${teaching}/assignments?page=1`),
+            d.read(admin ? `${base}/examinations?status=scheduled&page=1` : `${teaching}/examinations?page=1`)
+        ]);
         setDetail({ sessions: sessions.sessions, assignments, exams, loadedAt: Date.now() });
     }
+    useAutoRead(d, () => load());
+    useAutoRead(d, loadDetail, `${catalogRevision}:${batch}:${month}`, Boolean(batch && month && catalog));
     const selected = catalog?.batches.find(row => row._id === batch);
     const futureSessions = (detail?.sessions ?? []).filter(session => (
         new Date(`${session.date}T${session.startTime}:00+05:30`).getTime() >= detail.loadedAt
@@ -1961,13 +2299,14 @@ function StaffOverview({ d, role, busy, navigate }) {
     )).sort((left, right) => new Date(left.dueAt) - new Date(right.dueAt));
     return (
         <section className="stack">
-            <article className="card stack">
+            <article className="card dashboard-toolbar">
                 <h2>{admin ? 'Workspace academic overview' : 'My teaching overview'}</h2>
                 <button className="primary" disabled={disabled} onClick={() => d.run(() => load())}>
-                    {catalog ? 'Refresh academic snapshot' : 'Load academic snapshot'}
+                    Refresh academic snapshot
                 </button>
                 <small>{admin ? 'Counts reflect active catalogue and membership records returned by the workspace APIs.' : 'Only your assigned active batches are included. Use pagination to review additional batches.'}</small>
             </article>
+            {!catalog && !d.error && disabled && <DashboardSkeleton />}
             {catalog && (
                 <>
                     <div className="metrics">
@@ -1980,38 +2319,46 @@ function StaffOverview({ d, role, busy, navigate }) {
                             </>
                         ) : <OverviewMetric title="Enrolled seats on page" value={catalog.batches.reduce((total, row) => total + (row.activeEnrollmentCount ?? 0), 0)} note="Not a count of unique learners" />}
                     </div>
-                    <article className="card stack">
+                    <article className="card stack dashboard-batch">
                         <h2>Explore a teaching batch</h2>
-                        <label>
-                            Batch
-                            <select aria-label="Batch" value={batch} disabled={disabled} onChange={event => {
-                                setBatch(event.target.value);
-                                setDetail(null);
-                            }}>
-                                <option value="">Select a batch</option>
-                                {catalog.batches.map(row => <option key={row._id} value={row._id}>{row.name} · {row.code}</option>)}
-                            </select>
-                        </label>
-                        {!catalog.batches.length && <p className="empty">No active batches on this page.</p>}
-                        {!admin && <Pages data={catalog} page={catalog.page} busy={disabled} change={page => d.run(() => load(page))} />}
+                        <div className="dashboard-toolbar">
+                            <SearchableSelect
+                                label="Batch"
+                                value={batch}
+                                disabled={disabled}
+                                options={batchOptions(catalog.batches)}
+                                placeholder="Select a batch"
+                                onChange={next => {
+                                    setBatch(next);
+                                    setDetail(null);
+                                }}
+                            />
+                            {!catalog.batches.length && <p className="empty">No active batches on this page.</p>}
+                            {!admin && <Pages data={catalog} page={catalog.page} busy={disabled} change={page => d.run(() => load(page))} />}
+                        </div>
                         {selected && (
-                            <>
-                                <p>{selected.courseName ? `${selected.courseName} · ` : ''}{(selected.days ?? []).join(', ')} · {selected.startTime}–{selected.endTime} IST</p>
-                                <small>Recurring timetable, not a guarantee that a session has been created.</small>
-                                <OverviewBar title="Batch capacity used" percent={selected.capacity > 0 ? Math.round((selected.activeEnrollmentCount ?? 0) * 100 / selected.capacity) : null} note={`${selected.activeEnrollmentCount ?? 0} of ${selected.capacity} seats enrolled`} />
-                                <label>
-                                    Class session month (IST)
-                                    <input type="month" value={month} disabled={disabled} onChange={event => {
-                                        setMonth(event.target.value);
-                                        setDetail(null);
-                                    }} />
-                                </label>
-                                <button disabled={disabled || !month} onClick={() => d.run(loadDetail)}>Load batch activity</button>
-                            </>
+                            <div className="dashboard-batch-info">
+                                <div className="stack">
+                                    <p>{selected.courseName ? `${selected.courseName} · ` : ''}{(selected.days ?? []).join(', ')} · {selected.startTime}–{selected.endTime} IST</p>
+                                    <small>Recurring timetable, not a guarantee that a session has been created.</small>
+                                    <OverviewBar title="Batch capacity used" percent={selected.capacity > 0 ? Math.round((selected.activeEnrollmentCount ?? 0) * 100 / selected.capacity) : null} note={`${selected.activeEnrollmentCount ?? 0} of ${selected.capacity} seats enrolled`} />
+                                </div>
+                                <div className="stack">
+                                    <label>
+                                        Class session month (IST)
+                                        <input type="month" value={month} disabled={disabled} onChange={event => {
+                                            setMonth(event.target.value);
+                                            setDetail(null);
+                                        }} />
+                                    </label>
+                                    <button disabled={disabled || !month} onClick={() => d.run(loadDetail)}>Refresh batch activity</button>
+                                </div>
+                            </div>
                         )}
                     </article>
                 </>
             )}
+            {catalog && batch && !detail && !d.error && disabled && <DashboardSkeleton />}
             {detail && (
                 <>
                     <small>Loaded {overviewDate(detail.loadedAt)} IST · selected batch only</small>
@@ -2020,8 +2367,8 @@ function StaffOverview({ d, role, busy, navigate }) {
                         <OverviewMetric title="Open attendance sessions" value={detail.sessions.filter(session => session.status === 'open').length} />
                         <OverviewMetric title="Finalized sessions" value={detail.sessions.filter(session => session.status === 'finalized').length} />
                     </div>
-                    <div className="desk-grid">
-                        <article className="card stack">
+                    <div className="desk-grid staff-dashboard-grid">
+                        <article className="card stack staff-agenda-panel">
                             <h2>Upcoming created class sessions</h2>
                             <small>{month} · only actual session records, not recurring timetable estimates.</small>
                             {futureSessions.slice(0, 6).map(session => (
@@ -2068,21 +2415,22 @@ export function LearningOverview({ orgId, onExpired, role, child, navigate, busy
             ['examinations', 'Exams & results']
         ];
     return (
-        <section className="stack">
-            <State {...d} />
+        <section className="stack dashboard-overview" data-role={role}>
+            <State {...d} showProgress={false} />
+            <nav className="dashboard-shortcuts" aria-label="Academic shortcuts">
+                {links.map(([screen, title]) => (
+                    <button key={screen} disabled={busy || d.busy} onClick={() => navigate(screen)}>
+                        <span>{title}</span>
+                        <span aria-hidden="true">↗</span>
+                    </button>
+                ))}
+            </nav>
             {staff ? (
                 <StaffOverview d={d} role={role} busy={busy} navigate={navigate} />
             ) : (
                 <LearnerOverview d={d} role={role} child={child} busy={busy} navigate={navigate} />
             )}
-            <article className="card stack">
-                <h2>Academic tools</h2>
-                <div className="row">
-                    {links.map(([screen, title]) => (
-                        <button key={screen} disabled={busy || d.busy} onClick={() => navigate(screen)}>{title}</button>
-                    ))}
-                </div>
-            </article>
+
         </section>
     );
 }
