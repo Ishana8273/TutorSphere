@@ -1,0 +1,385 @@
+
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    color: #172e3f;
+    background: #f3f6fa;
+    font-synthesis: none;
+    line-height: 1.5;
+}
+
+body {
+    margin: 0;
+    min-width: 0;
+}
+
+button,
+input,
+select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    padding: 10px 16px;
+    color: white;
+    background: #096b68;
+    font-weight: 600;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid #4baba7;
+    outline-offset: 3px;
+}
+
+input,
+select {
+    min-width: 0;
+    width: 100%;
+    border: 1px solid #bccbd7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: white;
+    color: #172e3f;
+}
+
+label {
+    display: grid;
+    gap: 7px;
+    font-size: .9rem;
+    font-weight: 600;
+    margin: 14px 0;
+}
+
+h1,
+h2,
+p {
+    margin: 0 0 12px;
+    overflow-wrap: anywhere;
+}
+
+h1 {
+    font-size: clamp(1.65rem, 3vw, 2.25rem);
+    line-height: 1.2;
+}
+
+h2 {
+    font-size: 1.1rem;
+}
+
+small,
+.muted {
+    color: #526675;
+    font-size: .88rem;
+}
+
+.eyebrow {
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #526675;
+    overflow-wrap: anywhere;
+}
+
+.card {
+    background: white;
+    border: 1px solid #dce5ed;
+    border-radius: 14px;
+    padding: 20px;
+    min-width: 0;
+    margin-bottom: 16px;
+}
+
+.error {
+    color: #932b35;
+    background: #fff2f2;
+    border: 1px solid #f0c7ca;
+    border-radius: 9px;
+    padding: 12px;
+}
+
+.secondary {
+    color: #185b60;
+    background: white;
+    border-color: #c6d7df;
+}
+
+
+/* LOGIN SCREEN */
+
+.login-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100dvh;
+}
+
+.login-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: #102d40;
+    color: #fff;
+    padding: clamp(28px, 7vw, 100px);
+}
+
+.login-brand .eyebrow {
+    color: #a3ddd5;
+}
+
+.login-brand h1 {
+    font-size: clamp(2.1rem, 5vw, 4.2rem);
+    margin: 14px 0;
+}
+
+.login-brand p {
+    color: #c2d6df;
+}
+
+.login-side {
+    display: grid;
+    place-items: center;
+    padding: 24px;
+}
+
+.login-card {
+    width: min(100%, 420px);
+    margin: 0;
+    padding: clamp(20px, 4vw, 36px);
+}
+
+.login-card h2 {
+    font-size: 1.4rem;
+    margin: 10px 0 20px;
+}
+
+.login-card button {
+    width: 100%;
+    margin-top: 8px;
+}
+
+
+/* WORKSPACE LAYOUT */
+
+.app-layout {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    min-height: 100dvh;
+}
+
+.sidebar {
+    background: #102d40;
+    color: #e5f1f6;
+    padding: 24px 18px;
+    min-width: 0;
+}
+
+.brand {
+    font-size: 1.4rem;
+    font-weight: 750;
+    margin-bottom: 24px;
+}
+
+.brand span {
+    display: block;
+    color: #9ab6c4;
+    font-size: .65rem;
+    letter-spacing: .15em;
+}
+
+.sidebar select {
+    background: #193b50;
+    color: #fff;
+    border-color: #527084;
+}
+
+.sidebar nav {
+    display: grid;
+    gap: 6px;
+    margin: 24px 0;
+}
+
+.sidebar nav button,
+.sidebar-action {
+    text-align: left;
+    background: transparent;
+    color: #e5f1f6;
+    width: 100%;
+}
+
+.sidebar nav button[aria-current='page'] {
+    background: #226967;
+}
+
+.sidebar-action {
+    border-color: #527084;
+}
+
+.main-content {
+    min-width: 0;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: clamp(16px, 3vw, 36px);
+}
+
+.topbar,
+.section-head,
+.data-row,
+.pagination,
+.account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.topbar {
+    margin-bottom: 20px;
+}
+
+.topbar h1,
+.section-head h2 {
+    margin: 4px 0;
+}
+
+.account {
+    font-size: .9rem;
+}
+
+.welcome h2 {
+    font-size: 1.7rem;
+    margin-top: 8px;
+}
+
+
+/* FINANCIAL DASHBOARD */
+
+.metric-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 14px 0;
+}
+
+.metric {
+    margin: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.metric strong {
+    font-size: clamp(1.25rem, 2.4vw, 1.8rem);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+progress {
+    width: 100%;
+    height: 12px;
+    accent-color: #096b68;
+}
+
+.collection p {
+    margin: 10px 0 0;
+}
+
+.data-row {
+    padding: 12px 0;
+    border-top: 1px solid #e4ebf0;
+}
+
+.record > div:first-child {
+    min-width: 0;
+    flex: 1 1 150px;
+    overflow-wrap: anywhere;
+}
+
+.record p {
+    margin: 4px 0 0;
+}
+
+.amount {
+    display: grid;
+    text-align: right;
+}
+
+.capitalize {
+    text-transform: capitalize;
+}
+
+.pagination {
+    margin-top: 16px;
+}
+
+
+/* TABLET RESPONSIVE LAYOUT */
+
+@media (max-width: 900px) {
+
+    .metric-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .app-layout {
+        grid-template-columns: 210px minmax(0, 1fr);
+    }
+
+}
+
+
+/* MOBILE RESPONSIVE LAYOUT */
+
+@media (max-width: 680px) {
+
+    .app-layout,
+    .login-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .login-brand {
+        padding: 30px 24px;
+    }
+
+    .sidebar {
+        padding: 18px;
+    }
+
+    .brand {
+        margin-bottom: 10px;
+    }
+
+    .sidebar nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin: 12px 0;
+    }
+
+    .metric {
+        padding: 14px;
+    }
+
+}
+
+
+/* SMALL MOBILE SCREENS */
+
+@media (max-width: 360px) {
+
+    .metric-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+}

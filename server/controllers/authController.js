@@ -7,16 +7,19 @@ const { hashPassword, comparePassword } = require("../utils/password");
 const { registerSchema, loginSchema } = require("../validators/authValidator");
 
 const {
-    REFRESH_COOKIE_NAME,
-    setRefreshCookie,
-    clearRefreshCookie,
+  REFRESH_COOKIE_NAME,
+  setRefreshCookie,
+  clearRefreshCookie,
 } = require("../utils/refreshCookie");
 
 const {
   generateAccessToken,
   generateRefreshToken,
   verifyRefreshToken,
+  hasCurrentAuthVersion,
 } = require("../utils/token");
+
+const { sendVerificationEmail } = require("../utils/emailVerification");
 
 const { hashToken, generateTokenFamily } = require("../utils/tokenHash");
 const { success } = require("zod");
@@ -25,6 +28,7 @@ const registerUser = async (req, res) => {
   try {
     // 1. Validate incoming registration data
     const validation = registerSchema.safeParse(req.body);
+    res.set("Cache-Control", "no-store");
 
     if (!validation.success) {
       return res.status(400).json({
@@ -37,19 +41,23 @@ const registerUser = async (req, res) => {
       });
     }
 
-    const { firstName, lastName, email, password, roles } = validation.data;
+    const { firstName, lastName, email, password, roles, roleProfiles } =
+      validation.data;
 
     //2. Hash the password
     const passwordHash = await hashPassword(password);
 
     //3. Create the user
     const user = await User.create({
-      firstName,
-      lastName,
-      email,
-      passwordHash,
-      roles,
-    });
+    firstName,
+    lastName,
+    email,
+    passwordHash,
+    roles,
+    roleProfiles
+});
+
+    const verificationEmailSent = await sendVerificationEmail(user);
 
     // 4. Send a safe response
     return res.status(201).json({
@@ -57,6 +65,7 @@ const registerUser = async (req, res) => {
       message: "User registered successfully",
       data: {
         user: user.toJSON(),
+        verificationEmailSent,
       },
     });
   } catch (error) {
@@ -112,6 +121,13 @@ const loginUser = async (req, res) => {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password",
+      });
+    }
+
+    if (user.accountStatus === "pending") {
+      return res.status(403).json({
+        success: false,
+        message: "Verify your email before signing in.",
       });
     }
 
@@ -177,15 +193,11 @@ const loginUser = async (req, res) => {
   }
 };
 
-
 const refreshUserToken = async (req, res) => {
   // 1. Extract and validate refresh token
   const refreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
 
-  if (
-    typeof refreshToken !== "string" ||
-    !refreshToken.trim()
-  ) {
+  if (typeof refreshToken !== "string" || !refreshToken.trim()) {
     return res.status(400).json({
       success: false,
       message: "Refresh token is required.",
@@ -240,203 +252,176 @@ const refreshUserToken = async (req, res) => {
     mongoSession = await mongoose.startSession();
 
     // 6. Start transaction
-    const result = await mongoSession.withTransaction(
-      async () => {
-        const now = new Date();
+    const result = await mongoSession.withTransaction(async () => {
+      const now = new Date();
 
-        if (decoded.exp * 1000 <= now.getTime()) {
-          return failure(401, "Refresh token has expired.");
-        }
-
-        // 7. Find existing refresh session
-        const oldSession = await Session.findOne({
-          userId: decoded.sub,
-          refreshTokenHash: oldTokenHash,
-          tokenFamily: decoded.tokenFamily,
-        }).session(mongoSession);
-
-        if (!oldSession) {
-          return failure(401, "Invalid refresh session.");
-        }
-
-        // 8. Check session expiration
-        if (oldSession.expiresAt <= now) {
-          return failure(401, "Session has expired.");
-        }
-
-        // 9. Handle revoked token and token reuse
-        if (oldSession.revokedAt) {
-          if (
-            observedActiveSession &&
-            oldSession.replacedBySessionId
-          ) {
-            return failure(
-              409,
-              "Session was already refreshed."
-            );
-          }
-
-          if (oldSession.replacedBySessionId) {
-            await Session.updateMany(
-              {
-                userId: oldSession.userId,
-                tokenFamily: oldSession.tokenFamily,
-                revokedAt: null,
-              },
-              {
-                $set: {
-                  revokedAt: now,
-                },
-              },
-              {
-                session: mongoSession,
-              }
-            );
-          }
-
-          return failure(
-            401,
-            "Refresh session revoked. Please login again."
-          );
-        }
-
-        observedActiveSession = true;
-
-        // 10. Retrieve associated user
-        const user = await User.findById(
-          oldSession.userId
-        ).session(mongoSession);
-
-        if (!user) {
-          return failure(401, "User account not found.");
-        }
-
-        // 11. Check user account status
-        if (user.accountStatus !== "active") {
-          return failure(
-            403,
-            "Your account is not active."
-          );
-        }
-
-        // 12. Generate replacement tokens
-        const accessToken = generateAccessToken(user);
-
-        const replacementToken = generateRefreshToken(
-          user,
-          oldSession.tokenFamily
-        );
-
-        // 13. Hash replacement refresh token
-        const replacementHash = hashToken(
-          replacementToken
-        );
-
-        const replacementClaims =
-          require("jsonwebtoken").decode(
-            replacementToken
-          );
-
-        const replacementId =
-          new mongoose.Types.ObjectId();
-
-        // 14. Revoke existing session
-        const revoked = await Session.findOneAndUpdate(
-          {
-            _id: oldSession._id,
-            revokedAt: null,
-            expiresAt: { $gt: now },
-          },
-          {
-            $set: {
-              revokedAt: now,
-              lastUsedAt: now,
-              replacedBySessionId: replacementId,
-            },
-          },
-          {
-            session: mongoSession,
-            returnDocument: "after",
-          }
-        );
-
-        if (!revoked) {
-          return failure(
-            409,
-            "Session could not be refreshed."
-          );
-        }
-
-        // 15. Create replacement session
-        const [replacement] = await Session.create(
-          [
-            {
-              _id: replacementId,
-              userId: user._id,
-              refreshTokenHash: replacementHash,
-              tokenFamily: oldSession.tokenFamily,
-              expiresAt: new Date(
-                replacementClaims.exp * 1000
-              ),
-              userAgent: req.get("user-agent") || null,
-              ipAddress: req.ip || null,
-              lastUsedAt: now,
-            },
-          ],
-          {
-            session: mongoSession,
-          }
-        );
-
-        // 16. Prepare successful response
-        return {
-          status: 200,
-          body: {
-            success: true,
-            message: "Token refreshed successfully.",
-            data: {
-              user: user.toJSON(),
-              tokens: {
-                accessToken,
-                refreshToken: replacementToken,
-              },
-              session: {
-                id: replacement._id,
-                expireAt: replacement.expiresAt,
-              },
-            },
-          },
-        };
+      if (decoded.exp * 1000 <= now.getTime()) {
+        return failure(401, "Refresh token has expired.");
       }
-    );
+
+      // 7. Find existing refresh session
+      const oldSession = await Session.findOne({
+        userId: decoded.sub,
+        refreshTokenHash: oldTokenHash,
+        tokenFamily: decoded.tokenFamily,
+      }).session(mongoSession);
+
+      if (!oldSession) {
+        return failure(401, "Invalid refresh session.");
+      }
+
+      // 8. Check session expiration
+      if (oldSession.expiresAt <= now) {
+        return failure(401, "Session has expired.");
+      }
+
+      // 9. Handle revoked token and token reuse
+      if (oldSession.revokedAt) {
+        if (observedActiveSession && oldSession.replacedBySessionId) {
+          return failure(409, "Session was already refreshed.");
+        }
+
+        if (oldSession.replacedBySessionId) {
+          await Session.updateMany(
+            {
+              userId: oldSession.userId,
+              tokenFamily: oldSession.tokenFamily,
+              revokedAt: null,
+            },
+            {
+              $set: {
+                revokedAt: now,
+              },
+            },
+            {
+              session: mongoSession,
+            },
+          );
+        }
+
+        return failure(401, "Refresh session revoked. Please login again.");
+      }
+
+      observedActiveSession = true;
+
+      // 10. Retrieve associated user
+      const user = await User.findById(oldSession.userId).session(mongoSession);
+
+      if (!user) {
+        return failure(401, "User account not found.");
+      }
+
+      // 11. Check user account status
+      if (user.accountStatus !== "active") {
+        return failure(403, "Your account is not active.");
+      }
+
+      // 11.1 Reject tokens issued before the latest password reset
+      if (!hasCurrentAuthVersion(decoded, user)) {
+        return failure(401, "Session expired. Please sign in again.");
+      }
+
+      // 12. Generate replacement tokens
+      const accessToken = generateAccessToken(user);
+
+      const replacementToken = generateRefreshToken(
+        user,
+        oldSession.tokenFamily,
+      );
+
+      // 13. Hash replacement refresh token
+      const replacementHash = hashToken(replacementToken);
+
+      const replacementClaims =
+        require("jsonwebtoken").decode(replacementToken);
+
+      const replacementId = new mongoose.Types.ObjectId();
+
+      // 14. Revoke existing session
+      const revoked = await Session.findOneAndUpdate(
+        {
+          _id: oldSession._id,
+          revokedAt: null,
+          expiresAt: { $gt: now },
+        },
+        {
+          $set: {
+            revokedAt: now,
+            lastUsedAt: now,
+            replacedBySessionId: replacementId,
+          },
+        },
+        {
+          session: mongoSession,
+          returnDocument: "after",
+        },
+      );
+
+      if (!revoked) {
+        return failure(409, "Session could not be refreshed.");
+      }
+
+      // 15. Create replacement session
+      const [replacement] = await Session.create(
+        [
+          {
+            _id: replacementId,
+            userId: user._id,
+            refreshTokenHash: replacementHash,
+            tokenFamily: oldSession.tokenFamily,
+            expiresAt: new Date(replacementClaims.exp * 1000),
+            userAgent: req.get("user-agent") || null,
+            ipAddress: req.ip || null,
+            lastUsedAt: now,
+          },
+        ],
+        {
+          session: mongoSession,
+        },
+      );
+
+      // 16. Prepare successful response
+      return {
+        status: 200,
+        body: {
+          success: true,
+          message: "Token refreshed successfully.",
+          data: {
+            user: user.toJSON(),
+            tokens: {
+              accessToken,
+              refreshToken: replacementToken,
+            },
+            session: {
+              id: replacement._id,
+              expireAt: replacement.expiresAt,
+            },
+          },
+        },
+      };
+    });
 
     // 17. Return response after transaction commits
     if (result.status === 200) {
-    const tokens = result.body.data.tokens;
+      const tokens = result.body.data.tokens;
 
-    setRefreshCookie(
+      setRefreshCookie(
         res,
         tokens.refreshToken,
-        result.body.data.session.expireAt
-    );
+        result.body.data.session.expireAt,
+      );
 
-    delete tokens.refreshToken;
-}
+      delete tokens.refreshToken;
+    }
 
-return res.status(result.status).json(result.body);
-
+    return res.status(result.status).json(result.body);
   } catch (error) {
-    console.error(
-      "Refresh token error:",
-      error.name,
-      error.code || ""
-    );
+    console.error("Refresh token error:", error.name, error.code || "");
 
     return res.status(500).json({
       success: false,
       message: "Unable to refresh session. Please login again.",
     });
-
   } finally {
     // 18. Close MongoDB session
     if (mongoSession) {
@@ -446,7 +431,6 @@ return res.status(result.status).json(result.body);
     }
   }
 };
-
 
 const logoutUser = async (req, res) => {
   const refreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
@@ -530,7 +514,7 @@ const logoutUser = async (req, res) => {
         },
         {
           session: mongoSession,
-        }
+        },
       );
 
       return true;
@@ -550,19 +534,13 @@ const logoutUser = async (req, res) => {
       success: true,
       message: "Logged out successfully.",
     });
-
   } catch (error) {
-    console.error(
-      "Logout error:",
-      error.name,
-      error.code || ""
-    );
+    console.error("Logout error:", error.name, error.code || "");
 
     return res.status(500).json({
       success: false,
       message: "Unable to log out. Please try again.",
     });
-
   } finally {
     // 9. Close MongoDB session
     if (mongoSession) {
@@ -573,7 +551,6 @@ const logoutUser = async (req, res) => {
   }
 };
 
-
 const logoutAllSessions = async (req, res) => {
   let mongoSession;
 
@@ -582,27 +559,25 @@ const logoutAllSessions = async (req, res) => {
 
     mongoSession = await mongoose.startSession();
 
-    const result = await mongoSession.withTransaction(
-      async () => {
-        const now = new Date();
+    const result = await mongoSession.withTransaction(async () => {
+      const now = new Date();
 
-        return await Session.updateMany(
-          {
-            userId,
-            revokedAt: null,
-            expiresAt: { $gt: now },
+      return await Session.updateMany(
+        {
+          userId,
+          revokedAt: null,
+          expiresAt: { $gt: now },
+        },
+        {
+          $set: {
+            revokedAt: now,
           },
-          {
-            $set: {
-              revokedAt: now,
-            },
-          },
-          {
-            session: mongoSession,
-          }
-        );
-      }
-    );
+        },
+        {
+          session: mongoSession,
+        },
+      );
+    });
 
     clearRefreshCookie(res);
 
@@ -613,19 +588,13 @@ const logoutAllSessions = async (req, res) => {
         revokedSessions: result.modifiedCount,
       },
     });
-
   } catch (error) {
-    console.error(
-      "Logout all sessions error:",
-      error.name,
-      error.code || ""
-    );
+    console.error("Logout all sessions error:", error.name, error.code || "");
 
     return res.status(500).json({
       success: false,
       message: "Unable to log out from all devices.",
     });
-
   } finally {
     if (mongoSession) {
       await mongoSession.endSession().catch(() => {
@@ -634,7 +603,6 @@ const logoutAllSessions = async (req, res) => {
     }
   }
 };
-
 
 module.exports = {
   registerUser,

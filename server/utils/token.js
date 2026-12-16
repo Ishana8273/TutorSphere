@@ -6,6 +6,7 @@ const generateAccessToken = (user) => {
     return jwt.sign(
         {
             sub: user._id.toString(),
+            authVersion: user.authVersion ?? 0,
             roles: user.roles,
         },
         process.env.ACCESS_TOKEN_SECRET,
@@ -27,6 +28,7 @@ const generateRefreshToken = (user, tokenFamily) => {
     return jwt.sign(
         {
             sub: user._id.toString(),
+            authVersion: user.authVersion ?? 0,
             tokenFamily,
         },
         process.env.REFRESH_TOKEN_SECRET,
@@ -57,13 +59,34 @@ const verifyRefreshToken = (token) => {
     });
 };
 
+// Tokens issued before this upgrade belong to version zero.
+function hasCurrentAuthVersion(decoded, user) {
+    const claim = decoded.authVersion === undefined ? 0 : decoded.authVersion;
+    const current = user.authVersion ?? 0;
+
+    return Number.isSafeInteger(claim) && claim >= 0 && claim === current;
+}
+
 module.exports = {
+    hasCurrentAuthVersion,
     generateAccessToken,
     generateRefreshToken,
     verifyAccessToken,
     verifyRefreshToken,
 };
 
+
+// Token	         Purpose	                           Expiration
+// Access token	    Authorizes API requests                15 minutes
+// Refresh token	Used to obtain a new access token	     7 days
+
+// sub: identifies the user.
+
+// roles: identifies the user's global roles.
+
+// issuer: identifies the token issuer.
+
+// audience: identifies the intended application.
 
 // Token	         Purpose	                           Expiration
 // Access token	    Authorizes API requests                15 minutes

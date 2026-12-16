@@ -1,5 +1,24 @@
-
 const mongoose = require("mongoose");
+const profileFields = require("../utils/profileFields");
+
+// Private, independent profile sections. No authorization fields.
+const roleProfileSchema = new mongoose.Schema(
+    Object.fromEntries(
+        Object.entries(profileFields).map(([role, fields]) => [
+            role,
+            new mongoose.Schema(
+                Object.fromEntries(
+                    Object.entries(fields).map(([field, max]) => [
+                        field,
+                        { type: String, trim: true, maxlength: max }
+                    ])
+                ),
+                { _id: false, strict: "throw" }
+            )
+        ])
+    ),
+    { _id: false, strict: "throw" }
+);
 
 const userSchema = new mongoose.Schema(
     {
@@ -64,6 +83,11 @@ const userSchema = new mongoose.Schema(
             },
         },
 
+        roleProfiles: {
+            type: roleProfileSchema,
+            select: false,
+        },
+
         avatar: {
             type: String,
             default: null,
@@ -78,6 +102,72 @@ const userSchema = new mongoose.Schema(
         emailVerifiedAt: {
             type: Date,
             default: null,
+        },
+
+        verificationCodeHash: {
+            type: String,
+            select: false,
+        },
+
+        verificationExpiresAt: {
+            type: Date,
+            select: false,
+        },
+
+        verificationSentAt: {
+            type: Date,
+            select: false,
+        },
+
+        verificationAttempts: {
+            type: Number,
+            min: 0,
+            max: 5,
+            select: false,
+        },
+
+        authVersion: {
+            type: Number,
+            min: 0,
+        },
+
+        passwordResetIssueId: {
+            type: String,
+            select: false,
+        },
+
+        passwordResetCodeHash: {
+            type: String,
+            select: false,
+        },
+
+        passwordResetExpiresAt: {
+            type: Date,
+            select: false,
+        },
+
+        passwordResetSentAt: {
+            type: Date,
+            select: false,
+        },
+
+        passwordResetWindowAt: {
+            type: Date,
+            select: false,
+        },
+
+        passwordResetSendCount: {
+            type: Number,
+            min: 0,
+            max: 5,
+            select: false,
+        },
+
+        passwordResetAttempts: {
+            type: Number,
+            min: 0,
+            max: 5,
+            select: false,
         },
 
         phoneVerifiedAt: {
@@ -97,6 +187,19 @@ const userSchema = new mongoose.Schema(
         toJSON: {
             transform: function (doc, ret) {
                 delete ret.passwordHash;
+                delete ret.roleProfiles;
+                delete ret.verificationCodeHash;
+                delete ret.verificationExpiresAt;
+                delete ret.verificationSentAt;
+                delete ret.verificationAttempts;
+                delete ret.authVersion;
+                delete ret.passwordResetIssueId;
+                delete ret.passwordResetCodeHash;
+                delete ret.passwordResetExpiresAt;
+                delete ret.passwordResetSentAt;
+                delete ret.passwordResetWindowAt;
+                delete ret.passwordResetSendCount;
+                delete ret.passwordResetAttempts;
                 return ret;
             },
         },
@@ -104,6 +207,19 @@ const userSchema = new mongoose.Schema(
         toObject: {
             transform: function (doc, ret) {
                 delete ret.passwordHash;
+                delete ret.roleProfiles;
+                delete ret.verificationCodeHash;
+                delete ret.verificationExpiresAt;
+                delete ret.verificationSentAt;
+                delete ret.verificationAttempts;
+                delete ret.authVersion;
+                delete ret.passwordResetIssueId;
+                delete ret.passwordResetCodeHash;
+                delete ret.passwordResetExpiresAt;
+                delete ret.passwordResetSentAt;
+                delete ret.passwordResetWindowAt;
+                delete ret.passwordResetSendCount;
+                delete ret.passwordResetAttempts;
                 return ret;
             },
         },

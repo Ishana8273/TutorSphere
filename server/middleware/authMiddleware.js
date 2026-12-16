@@ -1,5 +1,5 @@
 const User = require("../models/User");
-const { verifyAccessToken } = require("../utils/token");
+const { verifyAccessToken, hasCurrentAuthVersion } = require("../utils/token");
 
 const authenticateUser = async (req, res, next) => {
     try {
@@ -33,6 +33,13 @@ const authenticateUser = async (req, res, next) => {
             return res.status(401).json({
                 success: false,
                 message: "User account not found.",
+            });
+        }
+
+        if (!hasCurrentAuthVersion(decoded, user)) {
+            return res.status(401).json({
+                success: false,
+                message: "Session expired. Please sign in again.",
             });
         }
 

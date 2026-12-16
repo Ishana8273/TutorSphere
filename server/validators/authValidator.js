@@ -1,5 +1,5 @@
-
 const { z } = require("zod");
+const { roleProfilesSchema } = require("./profileInputValidator");
 
 const registerSchema = z.object({
     firstName: z.string()
@@ -33,6 +33,17 @@ const registerSchema = z.object({
             (roles) => new Set(roles).size === roles.length,
             "Duplicate roles are not allowed"
         ),
+    roleProfiles: roleProfilesSchema.optional(),
+}).strict().superRefine((data, ctx) => {
+    for (const role of Object.keys(data.roleProfiles ?? {})) {
+        if (!data.roles.includes(role)) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["roleProfiles", role],
+                message: "Profile role must match a selected account role."
+            });
+        }
+    }
 });
 
 const loginSchema = z.object({

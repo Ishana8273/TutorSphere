@@ -40,6 +40,8 @@ const Invoice = require("./models/Invoice");
 
 const Payment = require("./models/Payment");
 
+const GuardianRequest = require("./models/GuardianRequest");
+
 // Initialize Express application FIRST
 const app = express();
 
@@ -84,8 +86,6 @@ app.get("/api/v1/health", (req, res) => {
 // Authentication routes
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/test", testRoutes);
-app.use("/api/v1/auth", authRoutes);
-app.use("/api/v1/test", testRoutes);
 app.use("/api/v1/organizations", organizationRoutes);
 
 // Start server after database connection
@@ -107,6 +107,8 @@ const startServer = async () => {
     await FeeStructure.init();
     await Invoice.init();
     await Payment.init();
+    await GuardianRequest.init();
+    await GuardianRequest.createIndexes();
 
     const PORT = process.env.PORT || 5000;
 

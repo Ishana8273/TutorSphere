@@ -14,11 +14,9 @@ const {
 } = require("../controllers/organizationController");
 
 const {
-  createInvitation,
-  getMyInvitations,
-  acceptInvitation,
-  getOrganizationInvitations,
-  cancelInvitation,
+    getMyInvitations,
+    getOrganizationInvitations,
+    cancelInvitation
 } = require("../controllers/invitationController");
 
 const {
@@ -44,9 +42,7 @@ const {
 } = require("../controllers/enrollmentController");
 
 const {
-  createParentStudentLink,
   getParentStudentLinks,
-  updateParentStudentLinkStatus,
   getMyChildren,
 } = require("../controllers/parentStudentLinkController");
 
@@ -154,6 +150,37 @@ const {
     getFinanceAnalytics
 } = require("../controllers/adminFinanceController");
 
+const {
+    getInstituteProfile,
+    updateInstituteProfile,
+    getTeachingProfile,
+    updateTeachingProfile
+} = require("../controllers/instituteProfileController");
+
+const {
+    requireTrustedOrigin
+} = require("../middleware/requireTrustedOrigin");
+
+const {
+    createRoleInvitation,
+    acceptRoleInvitation
+} = require("../controllers/roleInvitationController");
+
+const {
+    getMyTeachingBatches,
+    getMyTeachingAssignments,
+    getMyTeachingExaminations
+} = require("../controllers/tutorTeachingController");
+
+const {
+    guardianRequestLimit,
+    createGuardianRequest,
+    listGuardianRequests,
+    decideGuardianRequest,
+    blockDirectGuardianLink,
+    revokeGuardianLink
+} = require("../controllers/guardianRequestController");
+
 const router = express.Router();
 
 // Create organization
@@ -166,9 +193,10 @@ router.get("/", authenticateUser, getMyOrganizations);
 router.get("/invitations", authenticateUser, getMyInvitations);
 
 router.post(
-  "/invitations/:invitationId/accept",
-  authenticateUser,
-  acceptInvitation,
+    "/invitations/:invitationId/accept",
+    requireTrustedOrigin,
+    authenticateUser,
+    acceptRoleInvitation
 );
 
 // Organization details — Dynamic route
@@ -190,11 +218,12 @@ router.get(
 
 // Create invitation
 router.post(
-  "/:organizationId/invitations",
-  authenticateUser,
-  requireTenant,
-  authorizeOrganizationRoles("admin"),
-  createInvitation,
+    "/:organizationId/invitations",
+    requireTrustedOrigin,
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    createRoleInvitation
 );
 
 router.get(
@@ -336,13 +365,14 @@ router.patch(
   updateEnrollmentStatus,
 );
 
-// Create parent-student relationship
+// Retired direct guardian link creation
 router.post(
   "/:organizationId/parent-student-links",
+  requireTrustedOrigin,
   authenticateUser,
   requireTenant,
   authorizeOrganizationRoles("admin"),
-  createParentStudentLink,
+  blockDirectGuardianLink,
 );
 
 // List organization relationships
@@ -354,13 +384,14 @@ router.get(
   getParentStudentLinks,
 );
 
-// Revoke or restore relationship
+// Revoke existing relationship; restoration requires a new approved request
 router.patch(
   "/:organizationId/parent-student-links/:linkId/status",
+  requireTrustedOrigin,
   authenticateUser,
   requireTenant,
   authorizeOrganizationRoles("admin"),
-  updateParentStudentLinkStatus,
+  revokeGuardianLink,
 );
 
 // Parent retrieves their own linked children
@@ -906,6 +937,107 @@ router.get(
     requireTenant,
     authorizeOrganizationRoles("admin"),
     getFinanceAnalytics
+);
+
+// Retrieve institute profile.
+
+router.get(
+    "/:organizationId/institute-profile",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getInstituteProfile
+);
+
+
+// Update institute profile.
+
+router.patch(
+    "/:organizationId/institute-profile",
+    requireTrustedOrigin,
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    updateInstituteProfile
+);
+
+// Tutor assigned batches
+
+router.get(
+    "/:organizationId/my-teaching-batches",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("tutor"),
+    getMyTeachingBatches
+);
+
+
+// Tutor assignments
+
+router.get(
+    "/:organizationId/my-teaching-batches/:batchId/assignments",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("tutor"),
+    getMyTeachingAssignments
+);
+
+
+// Tutor examinations
+
+router.get(
+    "/:organizationId/my-teaching-batches/:batchId/examinations",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("tutor"),
+    getMyTeachingExaminations
+);
+
+// Guardian requests: parent initiates, student confirms, independent admin approves.
+router.get(
+    "/:organizationId/guardian-requests",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("parent", "student", "admin"),
+    listGuardianRequests
+);
+
+router.post(
+    "/:organizationId/guardian-requests",
+    requireTrustedOrigin,
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("parent"),
+    guardianRequestLimit,
+    createGuardianRequest
+);
+
+router.patch(
+    "/:organizationId/guardian-requests/:requestId/decision",
+    requireTrustedOrigin,
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("parent", "student", "admin"),
+    guardianRequestLimit,
+    decideGuardianRequest
+);
+
+// Independent teaching workspace profile — owner/administrator only.
+router.get(
+    "/:organizationId/teaching-profile",
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    getTeachingProfile
+);
+
+router.patch(
+    "/:organizationId/teaching-profile",
+    requireTrustedOrigin,
+    authenticateUser,
+    requireTenant,
+    authorizeOrganizationRoles("admin"),
+    updateTeachingProfile
 );
 
 module.exports = router;
