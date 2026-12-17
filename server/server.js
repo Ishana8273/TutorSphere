@@ -107,6 +107,10 @@ const startServer = async () => {
     await FeeStructure.init();
     await Invoice.init();
     await Payment.init();
+        // Session 172: indexes must exist before notification requests.
+        await require("./models/Notification").init();
+        await require("./models/NotificationPreference").init();
+        await require("./models/Announcement").init();
     await GuardianRequest.init();
     await GuardianRequest.createIndexes();
 

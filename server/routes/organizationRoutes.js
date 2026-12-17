@@ -1040,4 +1040,8 @@ router.patch(
     updateTeachingProfile
 );
 
+// Session 172: authenticate and resolve tenant before entering child routes.
+router.use("/:organizationId/notifications", authenticateUser, requireTenant,
+    require("./notificationRoutes"));
+
 module.exports = router;

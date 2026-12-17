@@ -1,0 +1,44 @@
+v24.24.0
+Syntax PASS: tests/finance-integration.cjs
+Syntax PASS: tests/session171/finance.cjs
+Syntax PASS: tests/session171/http-client.cjs
+Syntax PASS: tests/session171/contract.cjs
+Syntax PASS: tests/session171/isolation.cjs
+Syntax PASS: tests/session171/mock-workflow.cjs
+Syntax PASS: tests/session171/oracle.cjs
+Syntax PASS: tests/session171/self-test.cjs
+PASS IST midnight rollover
+PASS Month and year boundaries produce valid billing periods
+PASS Leap day remains canonical
+PASS Integer invoice gross, discount, paid and balance
+PASS Zero paid and full payment have distinct statuses
+PASS Fractional, negative, numeric string and unsafe integer amounts rejected
+PASS Overpayment and full-value discount rejected
+PASS FIFO partial installment allocation with fixed expected amounts
+PASS Due today not overdue
+PASS Paid installments have no outstanding date or overdue amount
+PASS No plan creates single net payable due item
+PASS Invalid calendar date and allocation mismatch fail closed
+PASS Empty report has zero totals and null outstanding date
+PASS Fixed four-invoice reconciliation gross 925000, paid 540000, balance 350000
+PASS Exact row matcher rejects extra, missing and duplicate records
+PASS Invoice verification rejects foreign learner and incorrect balances
+PASS Schedule verification detects incorrect FIFO order and money fields
+PASS Analytics verifies percentage and number of payments
+PASS Payment methods must match both exact amounts and ledger totals
+PASS Receipt identity and immutable amount verified
+PASS Student and guardian receipt privacy fails closed, even for null secret fields
+PASS Explicit disposable database name required; unsafe overrides denied
+PASS Only exact database-specific readWrite role is accepted
+PASS Test child has fresh unrelated secrets and fixed port
+PASS Safe DNS diagnostics omit credentials
+PASS Route contract accepts payment and receipt routes but not invented refunds
+PASS HTTP transport binds fixed loopback, rejects redirects and returns verified status
+PASS Unexpected HTTP status does not disclose response body
+PASS Missing no-store fails sensitive response validation
+PASS Nested credential disclosure and insecure refresh cookie rejected
+  Synthetic path: 250 calls, 121 scripted negative cases, 20 finance endpoints (not live evidence).
+PASS All finance orchestration groups traverse all 20 archived endpoints using synthetic responses
+PASS Corrupted synthetic ledger stops orchestration
+32 financial runner self-tests passed (no MongoDB, SMTP or live backend).
+No live run performed in assistant environment.

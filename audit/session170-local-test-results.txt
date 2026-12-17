@@ -1,0 +1,44 @@
+PASS Calendar uses IST at UTC day boundary
+PASS Three historical dates within one calendar month
+PASS Month boundary selects previous complete month days
+PASS Year boundary selects valid December dates
+PASS Leap year dates remain valid
+PASS Exam schedule is future, canonical ISO, and nonoverlapping
+PASS Wait uses real-delay interface and stops at target in synthetic clock test
+PASS Excessive wait is rejected rather than blocking indefinitely
+PASS Frozen wall clock wait is bounded
+PASS Exact match rejects extra, missing and duplicate rows
+PASS Immutable roster rejects foreign learner and extra member
+PASS Attendance roster state and identity checked
+PASS Attendance report verifies 50 percent, excused excluded
+PASS Incorrect attendance denominator or foreign identity fails
+PASS Attendance duplicate date and missing record rejected
+PASS Assignment progress requires 18/20, 90 percent
+PASS Assignment progress rejects changed mark and wrong assignment
+PASS Published results require 80/150 and 53.33 percent
+PASS Absent zero is not equivalent to absent null
+PASS Wrong report percentage, duplicate subject, or foreign learner rejected
+PASS Student result must not include staff marking or roster fields
+PASS Routes bind organization, batch, and child independently
+PASS Archived route map accepts academic endpoints and rejects method/scope typos
+PASS Production or ambiguous database URI fails closed
+PASS Restricted database role is mandatory
+PASS Isolated child gets fresh unrelated secrets and fixed port
+PASS DNS diagnostics expose known code without raw secret message
+PASS HTTP contract blocks unknown route before fetch
+PASS HTTP client verifies exact status and no-store response
+PASS Unexpected status is a hard failure and does not expose response body
+PASS Sensitive successful response without no-store is rejected
+  Synthetic path: 160 calls, 72 negative-case requests (not live authorization evidence).
+PASS Full academic orchestration traverses 35 groups using synthetic response driver
+PASS Orchestration stops immediately on synthetic grade corruption
+PASS Credential disclosure in response fails closed
+34 academic runner self-tests passed (no MongoDB, SMTP or live backend).
+
+Additional observed checks:
+- Syntax: all seven CJS files passed node --check.
+- Archived contract: 89 organization routes + 13 auth routes.
+- Missing TS_INTEGRATION_URI_FILE: preflight refused to proceed (exit 1).
+- Session 169 terminal-fixed runner: 19/19 offline checks passed.
+- Session 168 functional audit runner: 8/8 self-tests passed.
+- Session 170 live HTTP against actual TutorSphere, MongoDB and SMTP: NOT RUN.

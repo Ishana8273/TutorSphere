@@ -1,0 +1,47 @@
+v24.24.0
+Syntax PASS: install/session172-install.cjs
+Syntax PASS: preview/test-preview.cjs
+Syntax PASS: server/controllers/notificationController.js
+Syntax PASS: server/models/Announcement.js
+Syntax PASS: server/models/Notification.js
+Syntax PASS: server/models/NotificationPreference.js
+Syntax PASS: server/routes/notificationRoutes.js
+Syntax PASS: server/services/notificationFeed.js
+Syntax PASS: server/validators/notificationValidator.js
+Syntax PASS: tests/notification-integration.cjs
+Syntax PASS: tests/session172-installed.cjs
+Syntax PASS: tests/session172/contract.cjs
+Syntax PASS: tests/session172/http-client.cjs
+Syntax PASS: tests/session172/isolation.cjs
+Syntax PASS: tests/session172/live.cjs
+Syntax PASS: tests/session172/self-test.cjs
+Syntax PASS: notification hook (ESM)
+Syntax PASS: HTML preview inline JavaScript
+PASS Current actor is bound to exact user, tenant, membership, role and auth version
+PASS Inactive account, membership and organization fail closed
+PASS Student and guardian must have verified email
+PASS Student only sees tenant published roster, finalized attendance and schedule
+PASS All queries participate in the same transaction and academic queries are tenant scoped
+PASS Unrelated learner has no academic notifications
+PASS Guardian receives linked roster events but no student deadline reminder
+PASS Revoked guardian immediately loses all academic events and read keys
+PASS Suspended child or inactive user removes guardian academic access
+PASS Unrelated guardian link from another tenant ignored
+PASS Submitted work removes deadline event; evaluated work adds generic grade notification
+PASS Unfinalized attendance and draft exams hidden; published result only after status transition
+PASS Tutor reassignment removes old teaching events
+PASS Read state idempotent and exact member/role scoped; unknown keys fail
+PASS Mark all marks only visible current feed
+PASS Preferences scoped and connection updates cannot be disabled
+PASS Guardian pending request visible to student, confirmed to admin, not unrelated learner
+PASS Student, parent, unassigned tutor and foreign batch cannot publish
+PASS Announcements deduplicate replay, reject changed input and target current batch only
+PASS Admin org-wide announcement, management and archive authorization
+PASS Event keys scoped by role, organization, member, variant; stable on replay
+PASS Feed cap and sorting, dedupe, expired and future events excluded
+PASS Archive and preference mutations do not touch academic source records
+PASS Installer preserves baseline app and rejects missing/ambiguous anchors
+PASS New route contract admits only declared methods and exact scopes
+PASS Live preflight blocks production database and broad roles
+26 notification self-tests passed (mocked repository; no MongoDB or SMTP).
+Browser execution blocked: Chromium launcher missing underlying executable. React build and real live verification pending.

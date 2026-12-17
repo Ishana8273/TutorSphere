@@ -1,5 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import './workspace.css';
+import './components/notifications/notifications.css';
+import { useNotificationFeed } from './components/notifications/useNotificationFeed';
 import LinenLanding from './components/landing/LinenLanding';
 import ToastProvider from './components/ui/Toast';
 import { useToast } from './components/ui/toastContext';
@@ -33,6 +35,7 @@ import { AccountOnboarding, WorkspaceOnboarding } from './OnboardingDesk';
 import InstituteProfileDesk from './InstituteProfileDesk';
 import { SignupDetails, InstituteCreationDetails } from './RegistrationDetails';
 // Public pages and account selection no longer eagerly load academic desks.
+const NotificationCentre = lazy(() => import('./components/notifications/NotificationCentre'));
 const CoursesDesk = lazy(() => import('./AcademicWorkspace').then(module => ({ default: module.CoursesDesk })));
 const PeopleDesk = lazy(() => import('./AcademicWorkspace').then(module => ({ default: module.PeopleDesk })));
 const GuardianDesk = lazy(() => import('./AcademicWorkspace').then(module => ({ default: module.GuardianDesk })));
@@ -197,6 +200,7 @@ function NavIcon({
         assignments: 'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4',
         exams: 'M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12 M9 14l-2 7 5-3 5 3-2-7 M9 9l2 2 4-4',
         progress: 'M4 20V4 M4 20h17 M8 16l4-5 3 2 5-7',
+        notifications: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4',
         finance: 'M3 5h18v15H3z M3 8h18 M15 12h6 M15 16h3'
     };
     const key = screen.startsWith('attendance')
@@ -596,6 +600,9 @@ function WorkspaceApp() {
         });
     }
     const orgId = workspace?.organization._id;
+    const notificationFeed = useNotificationFeed({
+        orgId, role, userId: user?._id, enabled: Boolean(workspace && !busy)
+    });
     const awaitingScreenData = Boolean(
         appBusy && workspace && !data && (
             screen === 'examinations' ||
@@ -613,6 +620,7 @@ function WorkspaceApp() {
     const workspaceProfileLabel = canEditTeaching ? 'Teaching profile' : 'Institute profile';
     const navigation = [
         ['overview', 'Overview'],
+        ['notifications', 'Notifications'],
         ...(['admin', 'tutor'].includes(role)
             ? [
                 ['courses', role === 'admin' ? 'Courses & batches' : 'My teaching batches'],
@@ -644,7 +652,7 @@ function WorkspaceApp() {
     async function fetchScreen(next, page = 1, target = child) {
         clearAcademic();
         setScreen(next);
-        if (next === 'overview') return;
+        if (next === 'overview' || next === 'notifications') return;
         if (next === 'institute-profile' && canEditWorkspaceProfile) {
             setData(await workspaceRead(orgId, workspaceProfilePath));
             return;
@@ -971,6 +979,11 @@ function WorkspaceApp() {
                         >
                             <NavIcon screen={k} />
                             <span>{t}</span>
+                            {k === 'notifications' && notificationFeed.data?.unreadCount > 0 && (
+                                <span className="ts-notification-badge" aria-label={notificationFeed.data.unreadCount + ' unread notifications'}>
+                                    {notificationFeed.data.unreadCount}
+                                </span>
+                            )}
                         </button>)}
                         {workspace && allowedFinance && <small className="nav-section-label nav-section-secondary">ADMINISTRATION</small>}
                         {canEditWorkspaceProfile && (
@@ -1376,6 +1389,15 @@ function WorkspaceApp() {
                     />}
                     <AcademicModuleBoundary key={`${orgId}:${role}:${child}:${screen}`}>
                         <Suspense fallback={<TableSkeleton />}>
+                            {screen === 'notifications' && <NotificationCentre
+                                key={`${user._id}:${orgId}:${role}`}
+                                orgId={orgId}
+                                role={role}
+                                feed={notificationFeed}
+                                busy={busy}
+                                tryStartDesk={tryStartDesk}
+                                finishDesk={finishDesk}
+                            />}
                             {screen === 'overview' && <LearningOverview
                                 key={`${orgId}:${role}:${child}`}
                                 orgId={orgId}

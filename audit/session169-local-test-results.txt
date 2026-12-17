@@ -1,0 +1,24 @@
+PASS Explicit test database accepted
+PASS Production name rejected
+PASS Implicit database rejected
+PASS Database override option rejected
+PASS Insecure TLS option rejected
+PASS TLS-disable option rejected
+PASS URI file inside project rejected
+PASS Restricted test role accepted
+PASS Broad database role rejected
+PASS Extra roles rejected
+PASS Fresh secrets, dedicated port, and test URI
+PASS Cookie parser preserves value and checks attributes
+PASS Missing HttpOnly rejected
+PASS Nested secret field rejected
+PASS Access token field accepted
+PASS Transport sets exact loopback origin and refuses redirect
+PASS HTTP mismatch fails without including response contents
+PASS No-store requirement is enforced on sensitive HTTP data
+PASS HTTP application response cannot disclose a refresh token
+19 runner self-tests passed (no network or database).
+Syntax checks: three CJS files passed.
+Missing TS_INTEGRATION_URI_FILE: blocked, exit code 1, zero live groups.
+Session 168 archived functional-audit runner: eight self-tests passed.
+Live integration scenarios: not executed in this workspace; require the complete local TutorSphere backend, dedicated test-only MongoDB credentials, and controlled SMTP inboxes.

@@ -1,0 +1,442 @@
+{
+    "organizationRoutes": [
+        {
+            "method": "POST",
+            "path": "/"
+        },
+        {
+            "method": "GET",
+            "path": "/"
+        },
+        {
+            "method": "GET",
+            "path": "/invitations"
+        },
+        {
+            "method": "POST",
+            "path": "/invitations/:invitationId/accept"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/members"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/invitations"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/invitations"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/invitations/:invitationId/cancel"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/members/:membershipId/status"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/courses"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/courses"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/courses/:courseId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/courses/:courseId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/courses/:courseId/status"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/status"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/enrollments"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/enrollments"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/enrollments/:enrollmentId/status"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/parent-student-links"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/parent-student-links"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/parent-student-links/:linkId/status"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/sessions"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/sessions"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/sessions/:sessionId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/sessions/:sessionId/attendance"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/sessions/:sessionId/finalize"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-attendance"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/attendance"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/assignments"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/assignments"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/assignments/:assignmentId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/assignments/:assignmentId"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/assignments/:assignmentId/publish"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-assignments"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-assignments/:assignmentId"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/my-assignments/:assignmentId/submission"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/assignments/:assignmentId/submissions"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/assignments/:assignmentId/submissions/:submissionId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/assignments/:assignmentId/submissions/:submissionId/grade"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-academic-progress"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/academic-progress"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/examinations"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/examinations"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/examinations/:examinationId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/examinations/:examinationId"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/examinations/:examinationId/schedule"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/examinations/:examinationId/papers/:paperId/marks"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/examinations/:examinationId/papers/:paperId/marks"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/examinations/:examinationId/publish-results"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-examinations"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-examinations/:examinationId/result"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/examinations"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/examinations/:examinationId/result"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/fee-structures"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/fee-structures"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/fee-structures/:feeStructureId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/fee-structures/:feeStructureId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/fee-structures/:feeStructureId/status"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/invoices"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/invoices"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/invoices/:invoiceId"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/batches/:batchId/invoices/:invoiceId/terms"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/batches/:batchId/invoices/:invoiceId/payments"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/invoices/:invoiceId/payments"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/invoices/:invoiceId/payment-schedule"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/batches/:batchId/invoices/:invoiceId/payments/:paymentId/receipt"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-finances"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-finances/invoices/:invoiceId"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-finances/invoices/:invoiceId/payments/:paymentId/receipt"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/finances"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/finances/invoices/:invoiceId"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-children/:studentMembershipId/finances/invoices/:invoiceId/payments/:paymentId/receipt"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/finance-analytics"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/institute-profile"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/institute-profile"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-teaching-batches"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-teaching-batches/:batchId/assignments"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/my-teaching-batches/:batchId/examinations"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/guardian-requests"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/guardian-requests"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/guardian-requests/:requestId/decision"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/teaching-profile"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/teaching-profile"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/notifications"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/notifications/read"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/notifications/read-all"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/notifications/preferences"
+        },
+        {
+            "method": "GET",
+            "path": "/:organizationId/notifications/announcements"
+        },
+        {
+            "method": "POST",
+            "path": "/:organizationId/notifications/announcements"
+        },
+        {
+            "method": "PATCH",
+            "path": "/:organizationId/notifications/announcements/:announcementId/archive"
+        }
+    ],
+    "authRoutes": [
+        {
+            "method": "POST",
+            "path": "/register"
+        },
+        {
+            "method": "POST",
+            "path": "/login"
+        },
+        {
+            "method": "POST",
+            "path": "/refresh"
+        },
+        {
+            "method": "POST",
+            "path": "/logout"
+        },
+        {
+            "method": "POST",
+            "path": "/logout-all"
+        },
+        {
+            "method": "GET",
+            "path": "/me"
+        },
+        {
+            "method": "POST",
+            "path": "/verify-email"
+        },
+        {
+            "method": "POST",
+            "path": "/resend-verification"
+        },
+        {
+            "method": "POST",
+            "path": "/forgot-password"
+        },
+        {
+            "method": "POST",
+            "path": "/reset-password"
+        },
+        {
+            "method": "GET",
+            "path": "/profile"
+        },
+        {
+            "method": "PATCH",
+            "path": "/profile/:role"
+        },
+        {
+            "method": "POST",
+            "path": "/roles"
+        }
+    ]
+}
